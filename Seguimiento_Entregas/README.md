@@ -4,7 +4,7 @@ Los pedidos enviados como una ruta de reparto en **HTML Content** para Power BI:
 
 Ficha y vista previa: <https://csalcedodatabi.com/recursos/galeria-html/seguimiento-entregas>
 
-![Seguimiento de entregas](preview.png)
+![Seguimiento de entregas](demo.gif)
 
 ---
 

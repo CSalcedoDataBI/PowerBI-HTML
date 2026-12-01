@@ -4,7 +4,7 @@ Una tabla de cohortes en **HTML Content** para Power BI: los clientes agrupados 
 
 Ficha y vista previa: <https://csalcedodatabi.com/recursos/galeria-html/retencion-cohortes>
 
-![Retención por cohortes](preview.png)
+![Retención por cohortes](demo.gif)
 
 ---
 

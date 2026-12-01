@@ -4,7 +4,7 @@ Una hoja de calendario por cada festivo en **HTML Content** para Power BI: sus v
 
 Ficha y vista previa: <https://csalcedodatabi.com/recursos/galeria-html/efecto-festivos>
 
-![Efecto festivos](preview.png)
+![Efecto festivos](demo.gif)
 
 ---
 
