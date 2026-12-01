@@ -21,10 +21,11 @@ Efecto_Festivos/
 
 ## Cómo lo conecto a MIS datos
 
-1. Copia la medida `HTML Holiday Effect` de `efecto-festivos.dax`.
+1. Copia de `efecto-festivos.dax` las medidas `HTML Holiday Effect` (el visual) y `Holiday Effect Summary` (la línea de lectura).
 2. Cambia `[Total Sales]` por tu medida de ventas y las columnas de `DimDate` por las de tu tabla de fechas: la fecha, el nombre del festivo, la marca de festivo (verdadero/falso), el número y el nombre del día de la semana.
-3. Ponla en un visual **HTML Content** y filtra un año en la página.
+3. En un visual **HTML Content**: la medida en **Values** y tu columna de fecha en **Context** (una hoja por festivo). En Formato, activa **Cross-filtering** y pega la hoja de estilo del final del `.dax` en **Stylesheet**. Pon `Holiday Effect Summary` como subtítulo (fx) y filtra un año en la página.
 
+Un clic en una hoja filtra el resto de la página por ese día; al pasar el ratón, la hoja dice cuánto se separa de un día normal y su puesto entre los festivos del año.
 ## Licencia
 
 MIT — ver [LICENSE](../LICENSE). Hecho por [CSalcedoDataBI](https://csalcedodatabi.com).

@@ -1,0 +1,15 @@
+{
+  "tier": "free",
+  "waivers": [
+    {
+      "page": "Efecto festivos",
+      "rule": "T23",
+      "reason": "The question is about single days: one sheet per public holiday of the year and a weekday bar as its baseline. The grain is the day by definition, and a Year/Quarter/Month field parameter is a paid capability in the free gallery (T33)."
+    },
+    {
+      "page": "Efecto festivos",
+      "rule": "T29",
+      "reason": "The page filter picks one year and the visual shows every holiday of that year; a trailing cut-off window has no meaning for a list of holidays."
+    }
+  ]
+}

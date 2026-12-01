@@ -3,10 +3,10 @@
   "name": "support1",
   "position": {
     "x": 872,
-    "y": 208,
+    "y": 224,
     "z": 4000,
-    "height": 500,
-    "width": 392,
+    "height": 472,
+    "width": 384,
     "tabOrder": 4000
   },
   "visual": {
@@ -68,6 +68,58 @@
               "expr": {
                 "Literal": {
                   "Value": "'Ventas por día de la semana: la vara de medir'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Venta total del año por día de la semana: la base con la que se compara cada festivo'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "valueAxis": [
+        {
+          "properties": {
+            "start": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Metric"
+                    }
+                  },
+                  "Property": "Sales by Weekday Axis Start"
+                }
+              }
+            },
+            "end": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Metric"
+                    }
+                  },
+                  "Property": "Sales by Weekday Axis End"
                 }
               }
             }

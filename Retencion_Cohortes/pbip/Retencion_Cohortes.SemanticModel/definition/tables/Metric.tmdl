@@ -244,8 +244,91 @@ table Metric
 
 		annotation HtmlStudio_Template = ../../../PowerBI-HTML/_revision/pkg-thank-you.html
 
-	/// Customers grouped by the quarter of their first purchase, and the share of each group that buys again in every later quarter. By CSalcedoDataBI · https://csalcedodatabi.com/recursos/galeria-html/retencion-cohortes
 	measure 'HTML Cohort Retention' =
+			-- One visual row per cohort: the quarter of the customer's first purchase. Every row reads the whole history
+			-- (REMOVEFILTERS on the calendar), so its cells, the colour scale and the orange average are the same as one grid.
+			VAR _d = MIN ( 'DimDate'[Date] )
+			VAR _cur = YEAR ( _d ) * 4 + QUARTER ( _d ) - 1
+			VAR _first =
+			    CALCULATETABLE (
+			        ADDCOLUMNS (
+			            VALUES ( 'FactSales'[CustomerKey] ),
+			            "@fq", VAR _f = CALCULATE ( MIN ( 'FactSales'[OrderDate] ) ) RETURN YEAR ( _f ) * 4 + QUARTER ( _f ) - 1
+			        ),
+			        REMOVEFILTERS ( 'DimDate' )
+			    )
+			VAR _active =
+			    CALCULATETABLE (
+			        SELECTCOLUMNS (
+			            SUMMARIZE ( 'FactSales', 'FactSales'[CustomerKey], 'FactSales'[OrderDate] ),
+			            "k", 'FactSales'[CustomerKey],
+			            "q", YEAR ( 'FactSales'[OrderDate] ) * 4 + QUARTER ( 'FactSales'[OrderDate] ) - 1
+			        ),
+			        REMOVEFILTERS ( 'DimDate' )
+			    )
+			VAR _join = NATURALINNERJOIN ( SELECTCOLUMNS ( _first, "k", 'FactSales'[CustomerKey], "fq", [@fq] ), DISTINCT ( _active ) )
+			VAR _grid = GROUPBY ( ADDCOLUMNS ( _join, "age", [q] - [fq] ), [fq], [age], "n", COUNTX ( CURRENTGROUP (), 1 ) )
+			VAR _all = SUMX ( FILTER ( _grid, [age] = 0 ), [n] )
+			VAR _min = MAX ( 20, _all * 0.01 )
+			VAR _size = SELECTCOLUMNS ( FILTER ( _grid, [age] = 0 && [n] >= _min ), "c", [fq], "s", [n] )
+			VAR _rows = ADDCOLUMNS ( _size, "@row", RANKX ( _size, [c], , ASC ), "@lab", INT ( [c] / 4 ) & " Q" & ( MOD ( [c], 4 ) + 1 ) )
+			VAR _me = MAXX ( FILTER ( _rows, [c] = _cur ), [@row] )
+			VAR _cells =
+			    ADDCOLUMNS (
+			        FILTER ( NATURALINNERJOIN ( SELECTCOLUMNS ( _grid, "c", [fq], "age", [age], "n", [n] ), _rows ), [age] > 0 ),
+			        "@r", DIVIDE ( [n], [s] )
+			    )
+			VAR _maxage = MAXX ( _grid, [age] )
+			VAR _ages = SELECTCOLUMNS ( GENERATESERIES ( 0, _maxage ), "a", [Value] )
+			VAR _maxs = MAXX ( _rows, [s] )
+			VAR _rmin = MINX ( _cells, [@r] )
+			VAR _rmax = MAXX ( _cells, [@r] )
+			VAR _nrows = COUNTROWS ( _rows )
+			VAR _avg =
+			    ADDCOLUMNS (
+			        FILTER ( _ages, [a] > 0 ),
+			        "@avg", DIVIDE ( SUMX ( FILTER ( _cells, [age] = [a] ), [n] ), SUMX ( FILTER ( _cells, [age] = [a] ), [s] ) )
+			    )
+			VAR _mine = FILTER ( ADDCOLUMNS ( _cells, "@a", VAR _x = [age] RETURN MAXX ( FILTER ( _avg, [a] = _x ), [@avg] ) ), [c] = _cur )
+			VAR _lab = MAXX ( FILTER ( _rows, [c] = _cur ), [@lab] )
+			VAR _s = MAXX ( FILTER ( _rows, [c] = _cur ), [s] )
+			RETURN
+			    IF (
+			        ISBLANK ( _me ),
+			        BLANK (),
+			        "<div class=""coh-row""> "
+			            & CONCATENATEX (
+			                _ages,
+			                IF ( _me = 1, "<div class=""coh-colhead"" style=""grid-row:1;grid-column:" & [a] + 3 & """>" & IF ( [a] = 0, "Start", "+" & [a] & "Q" ) & "</div>" ),
+			                "",
+			                [a], ASC
+			            ) & " "
+			            & IF ( _me = 1, "<div class=""coh-colhead"" style=""grid-row:1;grid-column:1"">First buy</div><div class=""coh-colhead"" style=""grid-row:1;grid-column:2"">Customers</div>" ) & " "
+			            & "<div class=""coh-lab"" style=""grid-row:" & _me + 1 & ";grid-column:1"">" & _lab & "</div> "
+			            & "<div class=""coh-size"" style=""grid-row:" & _me + 1 & ";grid-column:2""><div class=""coh-bar"" style=""width:" & ROUND ( MAX ( 2, DIVIDE ( _s, _maxs ) * 60 ), 0 ) & "px""></div><span>" & FORMAT ( _s, "#,0", "en-US" ) & "</span></div> "
+			            & "<div class=""coh-cell coh-start"" style=""grid-row:" & _me + 1 & ";grid-column:3"">100%</div> "
+			            & CONCATENATEX (
+			                _mine,
+			                "<div class=""coh-cell" & IF ( DIVIDE ( [@r] - _rmin, _rmax - _rmin ) >= 0.55, " dark" ) & """ title=""" & _lab & " · " & [age] & " quarter(s) later: " & FORMAT ( [n], "#,0", "en-US" ) & " of " & FORMAT ( [s], "#,0", "en-US" ) & " customers bought · gap vs all groups " & FORMAT ( ( [@r] - [@a] ) * 100, "+0;-0;0", "en-US" ) & " pp"" style=""grid-row:" & _me + 1 & ";grid-column:" & [age] + 3 & ";background:rgba(45,106,159," & FORMAT ( 0.12 + 0.88 * DIVIDE ( [@r] - _rmin, _rmax - _rmin ), "0.00", "en-US" ) & ")"">" & FORMAT ( [@r], "0%", "en-US" ) & "</div>",
+			                "",
+			                [age], ASC
+			            ) & " "
+			            & IF ( _me = _nrows, "<div class=""coh-avg coh-avg-lab"" style=""grid-row:" & _nrows + 2 & ";grid-column:1 / span 2"">All groups</div><div class=""coh-avg"" style=""grid-row:" & _nrows + 2 & ";grid-column:3"">100%</div>" ) & " "
+			            & CONCATENATEX (
+			                _avg,
+			                IF ( _me = _nrows, "<div class=""coh-avg"" style=""grid-row:" & _nrows + 2 & ";grid-column:" & [a] + 3 & """>" & FORMAT ( [@avg], "0%", "en-US" ) & "</div>" ),
+			                "",
+			                [a], ASC
+			            ) & " "
+			            & IF ( _me = _nrows, "<div class=""coh-note"" style=""grid-row:" & _nrows + 3 & ";grid-column:1 / span " & _maxage + 3 & """>Groups of at least " & FORMAT ( _min, "#,0", "en-US" ) & " customers · darker = more of the group still buying (scale " & FORMAT ( _rmin, "0%", "en-US" ) & " to " & FORMAT ( _rmax, "0%", "en-US" ) & ") · the orange row weights every group by its size · click a group to filter the page</div>" ) & " "
+			            & "</div>"
+			    )
+		lineageTag: b56b2c37-c84d-4ff1-8eda-81b5c3fa7c73
+
+		annotation HtmlStudio_Template = C:/Users/CRISTO~1/AppData/Local/Temp/claude/076a4ae5c7a75e58/35cb326d-f469-49b1-9c65-ebff44bb2bda/scratchpad/html-src/retencion-cohortes.html
+
+	/// Narrative line under the cohort grid: the next-quarter return rate and how the largest group holds up.
+	measure 'Cohort Retention Summary' = ```
 			VAR _first =
 			    ADDCOLUMNS (
 			        VALUES ( 'FactSales'[CustomerKey] ),
@@ -261,71 +344,34 @@ table Metric
 			VAR _grid = GROUPBY ( ADDCOLUMNS ( _join, "age", [q] - [fq] ), [fq], [age], "n", COUNTX ( CURRENTGROUP (), 1 ) )
 			VAR _all = SUMX ( FILTER ( _grid, [age] = 0 ), [n] )
 			VAR _min = MAX ( 20, _all * 0.01 )
-			VAR _size = SELECTCOLUMNS ( FILTER ( _grid, [age] = 0 && [n] >= _min ), "c", [fq], "s", [n] )
-			VAR _c0 = MINX ( _size, [c] )
-			VAR _rows = ADDCOLUMNS ( _size, "@row", RANKX ( _size, [c], , ASC ), "@lab", INT ( [c] / 4 ) & " Q" & ( MOD ( [c], 4 ) + 1 ) )
-			VAR _cells =
-			    ADDCOLUMNS (
-			        FILTER ( NATURALINNERJOIN ( SELECTCOLUMNS ( _grid, "c", [fq], "age", [age], "n", [n] ), _rows ), [age] > 0 ),
-			        "@r", DIVIDE ( [n], [s] )
-			    )
-			VAR _maxage = MAXX ( _grid, [age] )
-			VAR _ages = SELECTCOLUMNS ( GENERATESERIES ( 0, _maxage ), "a", [Value] )
-			VAR _q1 = AVERAGEX ( FILTER ( _cells, [age] = 1 ), [@r] )
+			VAR _rows = ADDCOLUMNS ( SELECTCOLUMNS ( FILTER ( _grid, [age] = 0 && [n] >= _min ), "c", [fq], "s", [n] ), "@lab", INT ( [c] / 4 ) & " Q" & ( MOD ( [c], 4 ) + 1 ) )
+			VAR _cells = ADDCOLUMNS ( FILTER ( NATURALINNERJOIN ( SELECTCOLUMNS ( _grid, "c", [fq], "age", [age], "n", [n] ), _rows ), [age] > 0 ), "@r", DIVIDE ( [n], [s] ) )
+			VAR _q1 = DIVIDE ( SUMX ( FILTER ( _cells, [age] = 1 ), [n] ), SUMX ( FILTER ( _cells, [age] = 1 ), [s] ) )
 			VAR _big = TOPN ( 1, _rows, [s], DESC )
 			VAR _bigc = MAXX ( _big, [c] )
 			VAR _last = TOPN ( 1, FILTER ( _cells, [c] = _bigc ), [age], DESC )
-			VAR _maxs = MAXX ( _rows, [s] )
-			VAR _rmin = MINX ( _cells, [@r] )
-			VAR _rmax = MAXX ( _cells, [@r] )
-			VAR _nrows = COUNTROWS ( _rows )
-			VAR _avg =
-			    ADDCOLUMNS (
-			        FILTER ( _ages, [a] > 0 ),
-			        "@avg", DIVIDE ( SUMX ( FILTER ( _cells, [age] = [a] ), [n] ), SUMX ( FILTER ( _cells, [age] = [a] ), [s] ) )
-			    )
 			RETURN
-			    "<div style=""font-family:'Segoe UI',sans-serif;color:#334155;width:100%;height:100%;display:flex;flex-direction:column;box-sizing:border-box;padding:4px""> "
-			        & "<div style=""font-size:16px;font-weight:700;color:#1F3A5F;margin:0 0 2px 2px"">Cohort retention · who keeps buying after the first purchase</div> "
-			        & "<div style=""font-size:12px;color:#64748B;margin:0 0 10px 2px"">On average " & FORMAT ( _q1, "0%", "en-US" ) & " buy again the next quarter · the " & MAXX ( _big, [@lab] ) & " group (" & FORMAT ( MAXX ( _big, [s] ), "#,0", "en-US" ) & " customers) still has " & FORMAT ( MAXX ( _last, [@r] ), "0%", "en-US" ) & " active " & MAXX ( _last, [age] ) & " quarters later</div> "
-			        & "<div style=""flex:1;display:grid;grid-template-columns:72px 120px repeat(" & _maxage + 1 & ",1fr);grid-template-rows:22px repeat(" & _nrows + 1 & ",minmax(38px,1fr));gap:5px;font-size:12px""> "
-			        & "<div style=""grid-row:1;grid-column:1;color:#64748B;font-size:11px;align-self:end"">First buy</div> "
-			        & "<div style=""grid-row:1;grid-column:2;color:#64748B;font-size:11px;align-self:end"">Customers</div> "
-			        & CONCATENATEX (
-			            _ages,
-			            "<div style=""grid-row:1;grid-column:" & [a] + 3 & ";color:#64748B;font-size:11px;text-align:center;align-self:end"">" & IF ( [a] = 0, "Start", "+" & [a] & "Q" ) & "</div>",
-			            "",
-			            [a], ASC
-			        ) & " "
-			        & CONCATENATEX (
-			            _rows,
-			            "<div style=""grid-row:" & [@row] + 1 & ";grid-column:1;font-weight:700;color:#1F3A5F;align-self:center"">" & [@lab] & "</div> "
-			                & "<div style=""grid-row:" & [@row] + 1 & ";grid-column:2;align-self:center;display:flex;align-items:center;gap:6px""><div style=""height:10px;border-radius:5px;background:#9FB7D4;width:" & ROUND ( MAX ( 2, DIVIDE ( [s], _maxs ) * 60 ), 0 ) & "px""></div><span style=""font-size:11px"">" & FORMAT ( [s], "#,0", "en-US" ) & "</span></div> "
-			                & "<div style=""grid-row:" & [@row] + 1 & ";grid-column:3;border-radius:6px;background:#1F3A5F;color:#FFFFFF;display:flex;font-size:13px;align-items:center;justify-content:center;font-weight:700"">100%</div>",
-			            "",
-			            [c], ASC
-			        ) & " "
-			        & CONCATENATEX (
-			            _cells,
-			            "<div title=""" & [@lab] & " · " & [age] & " quarter(s) later: " & FORMAT ( [n], "#,0", "en-US" ) & " of " & FORMAT ( [s], "#,0", "en-US" ) & " customers bought"" style=""grid-row:" & [@row] + 1 & ";grid-column:" & [age] + 3 & ";border-radius:6px;background:rgba(45,106,159," & FORMAT ( 0.12 + 0.88 * DIVIDE ( [@r] - _rmin, _rmax - _rmin ), "0.00", "en-US" ) & ");color:" & IF ( DIVIDE ( [@r] - _rmin, _rmax - _rmin ) >= 0.55, "#FFFFFF", "#1F3A5F" ) & ";display:flex;align-items:center;justify-content:center;font-weight:600"">" & FORMAT ( [@r], "0%", "en-US" ) & "</div>",
-			            "",
-			            [c], ASC,
-			            [age], ASC
-			        ) & " "
-			        & "<div style=""grid-row:" & _nrows + 2 & ";grid-column:1 / span 2;font-weight:700;color:#E4572E;align-self:center;border-top:2px solid #E4572E;padding-top:4px"">All groups</div> "
-			        & "<div style=""grid-row:" & _nrows + 2 & ";grid-column:3;align-self:center;text-align:center;color:#E4572E;font-weight:700;border-top:2px solid #E4572E;padding-top:4px"">100%</div> "
-			        & CONCATENATEX (
-			            _avg,
-			            "<div style=""grid-row:" & _nrows + 2 & ";grid-column:" & [a] + 3 & ";align-self:center;text-align:center;color:#E4572E;font-weight:700;border-top:2px solid #E4572E;padding-top:4px"">" & FORMAT ( [@avg], "0%", "en-US" ) & "</div>",
-			            "",
-			            [a], ASC
-			        ) & " "
-			        & "</div> "
-			        & "<div style=""font-size:10px;color:#94A3B8;margin:6px 0 0 2px"">Groups of at least " & FORMAT ( _min, "#,0", "en-US" ) & " customers · darker = more of the group still buying (scale " & FORMAT ( _rmin, "0%", "en-US" ) & " to " & FORMAT ( _rmax, "0%", "en-US" ) & ") · the orange row weights every group by its size</div> "
-			        & "</div>"
-		lineageTag: b56b2c37-c84d-4ff1-8eda-81b5c3fa7c73
+			    IF (
+			        COUNTROWS ( _rows ) > 0,
+			        "On average " & FORMAT ( _q1, "0%", "en-US" ) & " buy again the next quarter · the " & MAXX ( _big, [@lab] )
+			            & " group (" & FORMAT ( MAXX ( _big, [s] ), "#,0", "en-US" ) & " customers) still has "
+			            & FORMAT ( MAXX ( _last, [@r] ), "0%", "en-US" ) & " active " & MAXX ( _last, [age] ) & " quarters later"
+			    )
+			```
+		displayFolder: HTML
+		lineageTag: 7e00d5ed-526e-4438-a6f2-90d1c7e5de6c
 
-		annotation HtmlStudio_Template = ../../../PowerBI-HTML/_revision/html/retencion-cohortes.html
+	/// Start of the quarterly customers line: the real minimum, not the rounded tick.
+	measure 'Customers by Quarter Axis Start' = MINX ( ALLSELECTED ( 'DimDate'[YearQuarter] ), [Distinct Customers] )
+		formatString: #,0
+		displayFolder: Axis
+		lineageTag: a608aaaa-d9f2-452b-a160-c9879f441840
+
+	/// End of the quarterly customers line: the real maximum, not the rounded tick.
+	measure 'Customers by Quarter Axis End' = MAXX ( ALLSELECTED ( 'DimDate'[YearQuarter] ), [Distinct Customers] )
+		formatString: #,0
+		displayFolder: Axis
+		lineageTag: 9a5ed1aa-0ddf-4f0c-ad49-108209b7cfbb
 
 	column Placeholder
 		dataType: string
@@ -342,4 +388,3 @@ table Metric
 				    Result = #table(type table [Placeholder = text], {{""}})
 				in
 				    Result
-
