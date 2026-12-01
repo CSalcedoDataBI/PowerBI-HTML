@@ -18,6 +18,7 @@ Así se ven al pasar por el informe. Haz clic en uno para abrir su ficha en csal
 <tr><td align="center" width="50%"><a href="https://csalcedodatabi.com/recursos/galeria-html/seguimiento-entregas"><img src="Seguimiento_Entregas/demo.gif" width="100%" alt="Seguimiento de entregas en movimiento"></a><br><b><a href="https://csalcedodatabi.com/recursos/galeria-html/seguimiento-entregas">Seguimiento de entregas</a></b></td><td align="center" width="50%"><a href="https://csalcedodatabi.com/recursos/galeria-html/ticket-cliente-medio"><img src="Ticket_Cliente_Medio/demo.gif" width="100%" alt="Ticket del cliente medio en movimiento"></a><br><b><a href="https://csalcedodatabi.com/recursos/galeria-html/ticket-cliente-medio">Ticket del cliente medio</a></b></td></tr>
 <tr><td align="center" width="50%"><a href="https://csalcedodatabi.com/recursos/galeria-html/efecto-festivos"><img src="Efecto_Festivos/demo.gif" width="100%" alt="Efecto festivos en movimiento"></a><br><b><a href="https://csalcedodatabi.com/recursos/galeria-html/efecto-festivos">Efecto festivos</a></b></td><td align="center" width="50%"><a href="https://csalcedodatabi.com/recursos/galeria-html/retencion-cohortes"><img src="Retencion_Cohortes/demo.gif" width="100%" alt="Retención por cohortes en movimiento"></a><br><b><a href="https://csalcedodatabi.com/recursos/galeria-html/retencion-cohortes">Retención por cohortes</a></b></td></tr>
 </table>
+
 ## Qué trae cada carpeta
 
 ```
