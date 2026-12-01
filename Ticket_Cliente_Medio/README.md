@@ -4,7 +4,7 @@ El año del cliente medio impreso como un ticket de caja en **HTML Content** par
 
 Ficha y vista previa: <https://csalcedodatabi.com/recursos/galeria-html/ticket-cliente-medio>
 
-![Ticket del cliente medio](preview.png)
+![Ticket del cliente medio](demo.gif)
 
 ---
 
