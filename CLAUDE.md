@@ -13,4 +13,4 @@ La web csalcedodatabi.com enlaza sus carpetas y sus zips. **Repo público:** tod
   cliente, ni el nombre de la librería interna (patrón en `tools/check-gallery.ps1`; la función
   heredada del modelo maestro espera al #17).
 - **Otros repos no se tocan desde aquí:** la web tiene su propia PR; un fallo de la herramienta que
-  construye los visuales va a `html-studio:html-studio-feedback`.
+  construye los visuales va a la skill de feedback de esa herramienta.

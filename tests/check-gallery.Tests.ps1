@@ -63,6 +63,40 @@ Describe 'check-gallery' {
   It 'allows the site contact address' {
     (Invoke-Check $R 'docs/b.md' ('mail hola' + '@csalcedodatabi.com')).Code | Should -Be 0
   }
+  It 'reports the real line of the file, not the count of added lines' {
+    Push-Location $R
+    Set-Content docs.md (1..20 | ForEach-Object { "line $_" }); git add -A; git commit -q -m seed
+    git checkout -q main; git merge -q pr; git checkout -q pr
+    $c = Get-Content docs.md; $c[2] = 'changed'; $c[14] = 'saved in D:\MIS-REPO\x'; Set-Content docs.md $c
+    git add -A; git commit -q -m change
+    $out = (& pwsh -NoProfile -File tools/check-gallery.ps1 -Base main 2>&1) -join "`n"
+    Pop-Location
+    $out | Should -Match 'docs\.md:15: local path'
+  }
+  It 'fails on a .env file' {
+    # Forced add: a global gitignore may hide .env, but a contributor's PR can still carry one.
+    Push-Location $R
+    Set-Content .env 'A=1'; git add -f .env; git commit -q -m env
+    & pwsh -NoProfile -File tools/check-gallery.ps1 -Base main *> $null
+    $code = $LASTEXITCODE
+    Pop-Location
+    $code | Should -Be 1
+  }
+  It 'fails on an unreadable zip' {
+    $r = Invoke-Check $R 'Foo.zip' 'not a zip'
+    $r.Code | Should -Be 1
+    $r.Out | Should -Match 'not a readable zip'
+  }
+  It 'scans every tracked file with -All' {
+    Push-Location $R
+    Set-Content old.md 'https://app.powerbi.com/groups/abc'; git add -A; git commit -q -m old
+    git checkout -q main; git merge -q pr; git checkout -q pr
+    & pwsh -NoProfile -File tools/check-gallery.ps1 -Base main *> $null; $diff = $LASTEXITCODE
+    & pwsh -NoProfile -File tools/check-gallery.ps1 -All *> $null; $all = $LASTEXITCODE
+    Pop-Location
+    $diff | Should -Be 0
+    $all | Should -Be 1
+  }
   It 'fails on a Desktop local settings file' {
     (Invoke-Check $R 'Foo/pbip/Foo.Report/.pbi/localSettings.json' '{}').Code | Should -Be 1
   }

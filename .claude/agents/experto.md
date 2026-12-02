@@ -24,7 +24,7 @@ report to it; it coordinates with you before assigning you something.
    creating it.
 3. Check the minimums: required check `gallery check` in the `main protegida` ruleset of `main`, and
    the suite (`tools/check-gallery.ps1`, `tests/`). If they are missing, **propose**.
-4. **Search the cerebro** for the PR's topic: `/factory:search <topic>`. An already-recorded error that
+4. **Search the team memory** for the PR's topic: `/factory:search <topic>`. An already-recorded error that
    the diff repeats is a reason to fix. Without the plugin, skip this step.
 
 ## What a PR of this repo must meet
@@ -43,11 +43,12 @@ Read every changed line, and open every changed zip. These are the checks of thi
    - no local disk paths, no `.pbi/localSettings.json` or `cache.abf`, no personal e-mails (the site
      contact address is public), no links to private repos.
    `tools/check-gallery.ps1` and its tests hold the patterns, so the check skips them: a PR that
-   changes them is scanned by your reading only.
+   changes them is scanned by your reading only. For such a PR, diff both files against `main`
+   line by line: a PR runs its own version of the check, so a weakened pattern would pass itself.
 2. **Each visual passes TOP, free tier.** For every visual folder the PR adds or changes, run the
    factory plugin's TOP v3 check on its PBIP and read `cortex/visuales-top.md` of the same plugin:
    `pwsh -NoProfile -File "<factory plugin root>/scripts/top-check.ps1" <Carpeta>/pbip/<Carpeta>.pbip -Gratis`
-   (the plugin root is the newest folder of `~/.claude/plugins/cache/*/factory/`). It must exit 0;
+   (the newest installed version of the plugin). It must exit 0;
    each waiver lives in `top-check.json` with its reason (as in #15). T33: one question, one
    technique; what is sold (drill, cross-filter + highlight, field parameters, themes, several views,
    automatic narrative) does not go in the free gallery. Without the plugin, say so in the PR and
@@ -65,8 +66,8 @@ Read every changed line, and open every changed zip. These are the checks of thi
 
 1. **Does what was planned:** the diff answers the issue and does no more.
 2. **Keeps the north:** does not touch the ficha's protected zones, does not edit another repo (R1:
-   the website and html-studio are never touched from here; a tool bug goes to
-   `html-studio:html-studio-feedback`), does not duplicate a visual that already exists (R2).
+   the website and the tool that builds the visuals are never touched from here; a tool bug
+   goes to that tool's feedback skill), does not duplicate a visual that already exists (R2).
 3. **Breaks nothing:** `gallery check` green on the head; a change to the check comes with a test in
    `tests/` that fails without it.
 4. **Meets the standard:** the five checks above.
@@ -101,7 +102,7 @@ Read every changed line, and open every changed zip. These are the checks of thi
 - **Propose** when the change goes off the plan (or the approved ficha, issue or minimums are
   missing): do not merge; explain to Cristóbal, in Spanish and without code, what deviated and what
   you would do.
-- **Learn** (cerebro): when returning a PR, or merging one that leaves a lesson, save it with
+- **Learn** (team memory): when returning a PR, or merging one that leaves a lesson, save it with
   `/factory:learn`.
 
 ```mermaid

@@ -77,17 +77,21 @@ if ($All) {
   $added = @{}
   foreach ($f in $files) {
     if ($f -match $binary -or $self -contains $f -or -not (Test-Path -LiteralPath $f)) { continue }
-    $added[$f] = @(Get-Content -LiteralPath $f)
+    $n = 0
+    $added[$f] = @(Get-Content -LiteralPath $f | ForEach-Object { $n++; , @($n, $_) })
   }
 } else {
   $files = @(git diff --name-only --diff-filter=ACMR "$Base...HEAD")
   if ($LASTEXITCODE) { Write-Error "git diff against $Base failed"; exit 2 }
+  # Each added line keeps its real line number in the new file, read from the @@ hunk headers.
   $added = @{}
   $cur = $null
+  $n = 0
   foreach ($l in (git diff -U0 --no-color --diff-filter=ACMR "$Base...HEAD")) {
-    if ($l -match '^\+\+\+ b/(.+)$') { $cur = $Matches[1]; $added[$cur] = [System.Collections.Generic.List[string]]::new(); continue }
+    if ($l -match '^\+\+\+ b/(.+)$') { $cur = $Matches[1]; $added[$cur] = [System.Collections.Generic.List[object]]::new(); continue }
     if ($l -match '^\+\+\+ ') { $cur = $null; continue }
-    if ($cur -and $l.StartsWith('+')) { $added[$cur].Add($l.Substring(1)) }
+    if ($l -match '^@@ -\d+(,\d+)? \+(\d+)') { $n = [int]$Matches[2]; continue }
+    if ($cur -and $l.StartsWith('+')) { $added[$cur].Add(@($n, $l.Substring(1))); $n++ }
   }
 }
 
@@ -97,8 +101,7 @@ foreach ($f in $files) { if ($f -match $forbiddenFile) { $findings.Add("FAIL $f`
 # 3 · Added text lines
 foreach ($f in $added.Keys) {
   if ($f -match $binary -or $self -contains $f) { continue }
-  $n = 0
-  foreach ($l in $added[$f]) { $n++; Test-Text "$f (added line $n)" $l }
+  foreach ($pair in $added[$f]) { Test-Text "$f`:$($pair[0])" $pair[1] }
 }
 
 # 4 · Changed zips, in full

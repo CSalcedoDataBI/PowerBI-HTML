@@ -19,7 +19,7 @@
 
 - **Plan actual:** los issues abiertos de este repo; cada PR responde a uno (el de NORTE es el #16).
 - **Lo que este repo NO es:**
-  - el taller donde se construyen los visuales, ni la herramienta que los genera (html-studio);
+  - el taller donde se construyen los visuales, ni la herramienta que los genera;
   - la web: las fichas y la página de la galería viven en el repo de la web y no se tocan desde aquí;
   - un sitio para datos reales: solo el maestro Contoso-Retail, nunca datos ni nombres de un cliente;
   - un escaparate de lo de pago: un visual gratuito responde una pregunta con una técnica (TOP T33).
@@ -46,7 +46,7 @@ Lo que no se toca sin un paso del plan que lo nombre:
 
 - **Capa de nodo** (ADR 0023): ninguna; es salida publicada.
 - **Skill de feedback:** ninguna propia. Lo que falle de la herramienta que construye los visuales
-  va a su skill de feedback (`html-studio:html-studio-feedback`), nunca se parchea aquí a mano.
+  va a la skill de feedback de esa herramienta, nunca se parchea aquí a mano.
 
 ## Check y experto
 
@@ -66,4 +66,4 @@ Lo que no se toca sin un paso del plan que lo nombre:
 
 ## Aprobación
 
-Aprobada: 2026-12-02 (padre, por delegación: Cristóbal, 2026-12-02, «Ok, por favor, sí, dale un experto propio»)
+Aprobada: 2026-12-02 (padre, por delegación: Cristóbal, 2026-12-02, «Ok, por favor, sí, dale un experto propio»; revisada tras el panel de la #18)
