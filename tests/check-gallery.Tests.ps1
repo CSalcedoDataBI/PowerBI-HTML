@@ -49,13 +49,16 @@ Describe 'check-gallery' {
   It 'fails on a local disk path' {
     (Invoke-Check $R 'docs/note.md' 'saved in D:\MIS-REPO\x').Code | Should -Be 1
   }
-  It 'fails on a new VEDA mention' {
-    $r = Invoke-Check $R 'Foo/foo.dax' 'VEDA_Format = 1'
+  It 'fails on the internal library name' {
+    $r = Invoke-Check $R 'Foo/foo.dax' "`u{56}EDA_Format = 1"
     $r.Code | Should -Be 1
-    $r.Out | Should -Match 'internal name VEDA'
+    $r.Out | Should -Match 'internal library name'
   }
-  It 'allows the legacy VEDAFXChangeType name (issue #17)' {
-    (Invoke-Check $R 'Foo/model.tmdl' 'expression VEDAFXChangeType =').Code | Should -Be 0
+  It 'fails on the old function name of the master model (issue #17)' {
+    (Invoke-Check $R 'Foo/model.tmdl' "expression `u{56}EDAFXChangeType =").Code | Should -Be 1
+  }
+  It 'allows the neutral function name of the master model' {
+    (Invoke-Check $R 'Foo/model.tmdl' 'expression ChangeTypeFxNoErrors =').Code | Should -Be 0
   }
   It 'fails on a personal e-mail' {
     (Invoke-Check $R 'docs/a.md' ('mail ' + 'someone' + '@gmail.com')).Code | Should -Be 1

@@ -8,12 +8,11 @@
     - forbidden files: Desktop local settings and caches, .env, keys and certificates;
     - every added line of a text file, and every text entry of a changed .zip, for
       secrets, tenant/workspace IDs and connection strings, local disk paths, e-mail
-      addresses and the internal library name VEDA;
+      addresses and the name of the maintainer's internal library;
     - changed .json files parse;
     - tools/check-package.ps1 on each visual folder the PR touches.
-  The legacy function name VEDAFXChangeType of the master model is allowed until
-  issue #17 decides what to do with it. This script and its tests hold the patterns,
-  so they are skipped: the experto reads them.
+  This script and its tests hold the patterns, so they are skipped: the experto reads
+  them. The library name is written as a regex escape, so no file of the repo spells it.
 
   -All scans every tracked file in full instead of a diff (local audit).
 
@@ -31,7 +30,6 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $self = @('tools/check-gallery.ps1', 'tests/check-gallery.Tests.ps1')
 $binary = '\.(png|gif|jpe?g|webp|ico|abf|pbix|zip|pdf|mp4|woff2?|ttf)$'
 $forbiddenFile = '(^|/)\.pbi/(localSettings\.json|cache\.abf)$|(^|/)\.env(\..+)?$|\.(pfx|p12|pem|key)$'
-$legacyAllowed = 'VEDAFXChangeType'   # issue #17
 
 $patterns = [ordered]@{
   'GitHub token'          = 'gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}'
@@ -42,16 +40,14 @@ $patterns = [ordered]@{
   'cloud data source'     = '(?i)[a-z0-9-]+\.(database\.windows\.net|sharepoint\.com|dfs\.core\.windows\.net|blob\.core\.windows\.net|datawarehouse\.fabric\.microsoft\.com)|onmicrosoft\.com'
   'local path'            = '(?i)\b[a-z]:\\(users|mis-repo)\\|/Users/[A-Za-z0-9._-]+/|\\AppData\\'
   'e-mail address'        = '[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com)(?!example\.com)(?!csalcedodatabi\.com)[A-Za-z0-9-]+\.[A-Za-z][A-Za-z.]+'
-  'internal name VEDA'    = '\bVEDA'
+  'internal library name' = '\b\x56EDA'
 }
 
 $findings = [System.Collections.Generic.List[string]]::new()
 
 function Test-Text([string]$where, [string]$text) {
   foreach ($k in $patterns.Keys) {
-    $line = $text
-    if ($k -eq 'internal name VEDA') { $line = $line -replace $legacyAllowed, '' }
-    if ($line -match $patterns[$k]) { $findings.Add("FAIL $where`: $k") }
+    if ($text -match $patterns[$k]) { $findings.Add("FAIL $where`: $k") }
   }
 }
 

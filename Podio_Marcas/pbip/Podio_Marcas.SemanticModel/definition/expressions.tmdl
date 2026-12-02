@@ -31,8 +31,8 @@ expression LastOrderDate =
 
 	annotation PBI_ResultType = Date
 
-/// VEDAFXChangeType of Power-Query-Scripts (functions/cleaning-transform/VEDAFXChangeType.pq), verbatim: types the columns it finds and ignores the ones it does not. DimStore and DimCustomer type their dates with it. Not loaded.
-expression VEDAFXChangeType =
+/// ChangeTypeFxNoErrors by Chandeep Chhabra (goodly.co.in), verbatim: types the columns it finds and ignores the ones it does not. DimStore and DimCustomer type their dates with it. Not loaded.
+expression ChangeTypeFxNoErrors =
 		let
 		    ChangeTypefx = (Table as table, DataTypes as list) as table =>
 		    let

@@ -89,7 +89,7 @@ table DimStore
 				    #"Model query" =
 				        let
 				        	Source = Parquet.Document(Binary.Buffer(Web.Contents(DataBaseUrl, [RelativePath="DimStore.parquet"]))),
-				        	Typed = VEDAFXChangeType(Source, {{"OpenDate", type date}, {"CloseDate", type date}})
+				        	Typed = ChangeTypeFxNoErrors(Source, {{"OpenDate", type date}, {"CloseDate", type date}})
 				        in
 				        	Typed,
 				    // analysis column: a readable flag, not 1/0; an empty value lands in 'No data'

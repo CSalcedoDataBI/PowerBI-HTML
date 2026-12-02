@@ -37,9 +37,9 @@ Read every changed line, and open every changed zip. These are the checks of thi
      workspace URL of the service, no cloud data sources other than the public SampleDataSets;
    - no **client names** (people or companies the maintainer works for), client figures or client
      files: the data is the Contoso-Retail master, always;
-   - no **internal library name** (its pattern is the `internal name` entry of
-     `tools/check-gallery.ps1`) in new text, measures, file names or zips; the legacy function
-     `VEDAFXChangeType` of the master model stays until issue #17 is decided, and nothing else;
+   - no **internal library name** (its pattern is the `internal library name` entry of
+     `tools/check-gallery.ps1`) in text, measures, file names or zips, with no exception: the
+     typing function of the master model is `ChangeTypeFxNoErrors` since issue #17;
    - no local disk paths, no `.pbi/localSettings.json` or `cache.abf`, no personal e-mails (the site
      contact address is public), no links to private repos.
    `tools/check-gallery.ps1` and its tests hold the patterns, so the check skips them: a PR that
