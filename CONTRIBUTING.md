@@ -17,3 +17,6 @@ La foto encajada en un lienzo blanco de 1600×900 (16:9), para que todas las cel
 ## La carpeta
 
 `Nombre_Con_Guiones_Bajos/` con `README.md`, `Nombre_Con_Guiones_Bajos.zip`, la pieza suelta (`<slug>.dax`) y `pbip/Nombre_Con_Guiones_Bajos.pbip`.
+## La revisión
+
+Cada PR pasa el check `gallery check` (`tools/check-gallery.ps1`): nada de secretos, IDs de un servicio de Power BI, rutas locales, correos ni datos de cliente en lo que añade, JSON válido y el paquete completo. Lo revisa y lo fusiona el experto del repo con la [ficha](FICHA.md) como norte.

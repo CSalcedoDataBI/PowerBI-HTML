@@ -1,0 +1,39 @@
+name: check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gallery:
+    name: gallery check
+    # Windows: tools/check-package.ps1 reads the preview width with System.Drawing.
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: What the PR adds is safe to publish, and each touched package is complete
+        shell: pwsh
+        env:
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: ./tools/check-gallery.ps1 -Base "origin/$env:BASE_REF"
+      - name: Tests of the check
+        shell: pwsh
+        run: |
+          if (-not (Get-Module Pester -ListAvailable | Where-Object { $_.Version.Major -eq 5 })) {
+            Install-Module Pester -RequiredVersion 5.7.1 -Force -Scope CurrentUser -SkipPublisherCheck
+          }
+          Import-Module Pester -MinimumVersion 5.0 -MaximumVersion 5.99
+          git config --global user.email 'ci@example.com'
+          git config --global user.name 'ci'
+          $r = Invoke-Pester tests -Output Detailed -PassThru
+          if ($r.FailedCount -gt 0) { exit 1 }
