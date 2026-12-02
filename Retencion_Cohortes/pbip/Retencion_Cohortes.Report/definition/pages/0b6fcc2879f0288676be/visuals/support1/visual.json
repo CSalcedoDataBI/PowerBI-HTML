@@ -3,10 +3,10 @@
   "name": "support1",
   "position": {
     "x": 872,
-    "y": 208,
+    "y": 224,
     "z": 4000,
-    "height": 500,
-    "width": 392,
+    "height": 472,
+    "width": 384,
     "tabOrder": 4000
   },
   "visual": {
@@ -73,6 +73,26 @@
             }
           }
         }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Clientes distintos por trimestre · clic en una cohorte para ver su trimestre'"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "objects": {
@@ -83,6 +103,36 @@
               "expr": {
                 "Literal": {
                   "Value": "40L"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "valueAxis": [
+        {
+          "properties": {
+            "start": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Metric"
+                    }
+                  },
+                  "Property": "Customers by Quarter Axis Start"
+                }
+              }
+            },
+            "end": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Metric"
+                    }
+                  },
+                  "Property": "Customers by Quarter Axis End"
                 }
               }
             }

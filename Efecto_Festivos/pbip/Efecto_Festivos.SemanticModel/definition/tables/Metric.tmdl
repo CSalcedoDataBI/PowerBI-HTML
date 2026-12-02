@@ -244,63 +244,100 @@ table Metric
 
 		annotation HtmlStudio_Template = ../../../PowerBI-HTML/_revision/pkg-thank-you.html
 
-	/// One calendar sheet per public holiday: its sales against an ordinary day of the same weekday, green above and red below. By CSalcedoDataBI · https://csalcedodatabi.com/recursos/galeria-html/efecto-festivos
 	measure 'HTML Holiday Effect' =
+			-- One visual row per date of the page's year; only the holidays draw a sheet, the other dates return BLANK and drop.
+			VAR _isHol = SELECTEDVALUE ( 'DimDate'[IsHoliday] ) = TRUE ()
+			VAR _date = SELECTEDVALUE ( 'DimDate'[Date] )
+			VAR _wd = SELECTEDVALUE ( 'DimDate'[DayOfWeek] )
+			VAR _day = SELECTEDVALUE ( 'DimDate'[DayName] ) & ""
+			VAR _name = SUBSTITUTE ( SUBSTITUTE ( SELECTEDVALUE ( 'DimDate'[HolidayName] ) & "", "&", "&amp;" ), "<", "&lt;" )
+			-- Baseline: the average sales of an ordinary (non-holiday) day of the same weekday in the year.
 			VAR _base =
 			    CALCULATETABLE (
-			        ADDCOLUMNS (
-			            VALUES ( 'DimDate'[DayOfWeek] ),
-			            "@b", CALCULATE ( AVERAGEX ( VALUES ( 'DimDate'[Date] ), [Total Sales] ) )
-			        ),
+			        ADDCOLUMNS ( VALUES ( 'DimDate'[DayOfWeek] ), "@b", CALCULATE ( AVERAGEX ( VALUES ( 'DimDate'[Date] ), [Total Sales] ) ) ),
+			        REMOVEFILTERS ( 'DimDate'[Date] ),
 			        'DimDate'[IsHoliday] = FALSE ()
 			    )
-			VAR _days =
-			    CALCULATETABLE (
-			        SUMMARIZE ( 'DimDate', 'DimDate'[Date], 'DimDate'[HolidayName], 'DimDate'[DayOfWeek], 'DimDate'[DayName] ),
-			        'DimDate'[IsHoliday] = TRUE ()
-			    )
-			VAR _h =
+			-- Every holiday of the year with its lift, to rank this one among them.
+			VAR _hols =
 			    ADDCOLUMNS (
-			        _days,
-			        "@v", [Total Sales] + 0,
-			        "@b", VAR _wd = 'DimDate'[DayOfWeek] RETURN MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _wd ), [@b] ),
-			        "@n", SUBSTITUTE ( SUBSTITUTE ( 'DimDate'[HolidayName] & "", "&", "&amp;" ), "<", "&lt;" )
+			        CALCULATETABLE (
+			            SUMMARIZE ( 'DimDate', 'DimDate'[Date], 'DimDate'[DayOfWeek] ),
+			            ALLSELECTED ( 'DimDate'[Date] ),
+			            'DimDate'[IsHoliday] = TRUE ()
+			        ),
+			        "@l",
+			            VAR _w = 'DimDate'[DayOfWeek]
+			            VAR _bw = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _w ), [@b] )
+			            RETURN ROUND ( DIVIDE ( CALCULATE ( [Total Sales] + 0 ) - _bw, _bw ), 2 )
 			    )
-			VAR _l = ADDCOLUMNS ( _h, "@l", ROUND ( DIVIDE ( [@v] - [@b], [@b] ), 2 ) )
-			VAR _best = TOPN ( 1, _l, [@l], DESC )
-			VAR _worst = TOPN ( 1, _l, [@l], ASC )
-			VAR _up = COUNTROWS ( FILTER ( _l, [@l] > 0 ) )
-			VAR _n = COUNTROWS ( _l )
+			VAR _v = [Total Sales] + 0
+			VAR _b = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _wd ), [@b] )
+			VAR _l = ROUND ( DIVIDE ( _v - _b, _b ), 2 )
+			VAR _n = COUNTROWS ( _hols )
+			VAR _rank = COUNTROWS ( FILTER ( _hols, [@l] > _l ) ) + 1
+			VAR _tone = SWITCH ( TRUE (), _l > 0, "up", _l < 0, "down", "even" )
 			RETURN
-			    "<div style=""font-family:'Segoe UI',sans-serif;color:#334155;width:100%;height:100%;display:flex;flex-direction:column;box-sizing:border-box;padding:4px""> "
-			        & "<div style=""font-size:16px;font-weight:700;color:#1F3A5F;margin:0 0 2px 2px"">Holiday effect · sales on each public holiday vs an ordinary day</div> "
-			        & "<div style=""font-size:12px;color:#64748B;margin:0 0 10px 2px"">" & _up & " of " & _n & " holidays sell above a normal day of the same weekday · best " & MAXX ( _best, [@n] ) & " (" & FORMAT ( MAXX ( _best, [@l] ), "+0%;-0%", "en-US" ) & ") · worst " & MAXX ( _worst, [@n] ) & " (" & FORMAT ( MAXX ( _worst, [@l] ), "+0%;-0%", "en-US" ) & ")</div> "
-			        & "<div style=""flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:10px""> "
-			        & CONCATENATEX (
-			            _l,
-			            "<div title=""" & [@n] & ": " & FORMAT ( [@v], "$#,0", "en-US" ) & " vs " & FORMAT ( [@b], "$#,0", "en-US" ) & " on an ordinary " & 'DimDate'[DayName] & """ style=""border-radius:8px;background:#FFFFFF;box-shadow:0 1px 3px rgba(15,23,42,.18);overflow:hidden;display:flex;flex-direction:column;border:1px solid #E2E8F0""> "
-			                & "<div style=""background:" & SWITCH ( TRUE (), [@l] > 0, "#1E7A45", [@l] < 0, "#B42318", "#64748B" ) & ";color:#FFFFFF;font-size:11px;font-weight:700;letter-spacing:.08em;text-align:center;padding:3px 0;position:relative"">" & UPPER ( FORMAT ( 'DimDate'[Date], "MMM yyyy", "en-US" ) ) & "</div> "
-			                & "<div style=""display:flex;align-items:baseline;justify-content:center;gap:6px;padding:4px 6px 0""> "
-			                & "<span style=""font-size:34px;font-weight:800;color:#1F3A5F;line-height:1"">" & DAY ( 'DimDate'[Date] ) & "</span> "
-			                & "<span style=""font-size:11px;color:#64748B"">" & LEFT ( 'DimDate'[DayName], 3 ) & "</span> "
-			                & "</div> "
-			                & "<div style=""font-size:11px;font-weight:600;color:#334155;text-align:center;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"">" & [@n] & "</div> "
-			                & "<div style=""margin:auto 8px 8px;border-top:1px dashed #CBD5E1;padding-top:5px""> "
-			                & "<div style=""display:flex;justify-content:space-between;align-items:baseline""> "
-			                & "<span style=""font-size:14px;font-weight:700;color:#334155"">" & FORMAT ( [@v] / 1000, "$#,0.0", "en-US" ) & "K</span> "
-			                & "<span style=""font-size:14px;font-weight:700;color:" & SWITCH ( TRUE (), [@l] > 0, "#1E7A45", [@l] < 0, "#B42318", "#64748B" ) & """>" & FORMAT ( [@l], "▲ 0%;▼ 0%;= 0%", "en-US" ) & "</span> "
-			                & "</div> "
-			                & "<div style=""font-size:10px;color:#64748B"">vs " & FORMAT ( [@b] / 1000, "$#,0.0", "en-US" ) & "K on a normal " & 'DimDate'[DayName] & "</div> "
-			                & "</div> "
-			                & "</div>",
-			            "",
-			            'DimDate'[Date], ASC
-			        ) & " "
-			        & "</div> "
-			        & "</div>"
+			    IF (
+			        NOT _isHol,
+			        BLANK (),
+			        "<div class=""hol-sheet " & _tone & """ title=""" & _name & ": " & FORMAT ( _v, "$#,0", "en-US" ) & " vs " & FORMAT ( _b, "$#,0", "en-US" ) & " on an ordinary " & _day & " · gap " & FORMAT ( _v - _b, "+$#,0;-$#,0", "en-US" ) & " · rank " & _rank & " of " & _n & " holidays by lift""> "
+			            & "<div class=""hol-head"">" & UPPER ( FORMAT ( _date, "MMM yyyy", "en-US" ) ) & "</div> "
+			            & "<div class=""hol-day""><span class=""hol-num"">" & DAY ( _date ) & "</span><span class=""hol-dow"">" & LEFT ( _day, 3 ) & "</span></div> "
+			            & "<div class=""hol-name"">" & _name & "</div> "
+			            & "<div class=""hol-foot""> "
+			            & "<div class=""hol-vals""><span class=""hol-v"">" & FORMAT ( _v / 1000, "$#,0.0", "en-US" ) & "K</span><span class=""hol-l"">" & FORMAT ( _l, "▲ 0%;▼ 0%;= 0%", "en-US" ) & "</span></div> "
+			            & "<div class=""hol-base"">vs " & FORMAT ( _b / 1000, "$#,0.0", "en-US" ) & "K on a normal " & _day & "</div> "
+			            & "</div> "
+			            & "</div>"
+			    )
 		lineageTag: 0d4a69a8-5199-4b88-946d-84a596327dd0
 
-		annotation HtmlStudio_Template = ../../../PowerBI-HTML/_revision/html/efecto-festivos.html
+		annotation HtmlStudio_Template = C:/Users/CRISTO~1/AppData/Local/Temp/claude/076a4ae5c7a75e58/35cb326d-f469-49b1-9c65-ebff44bb2bda/scratchpad/html-src/efecto-festivos.html
+
+	/// Narrative line under the holiday sheets: how many holidays sell above an ordinary day, the best and the worst.
+	measure 'Holiday Effect Summary' = ```
+			VAR _base =
+			    CALCULATETABLE (
+			        ADDCOLUMNS ( VALUES ( 'DimDate'[DayOfWeek] ), "@b", CALCULATE ( AVERAGEX ( VALUES ( 'DimDate'[Date] ), [Total Sales] ) ) ),
+			        'DimDate'[IsHoliday] = FALSE ()
+			    )
+			VAR _l =
+			    ADDCOLUMNS (
+			        CALCULATETABLE (
+			            SUMMARIZE ( 'DimDate', 'DimDate'[Date], 'DimDate'[HolidayName], 'DimDate'[DayOfWeek] ),
+			            'DimDate'[IsHoliday] = TRUE ()
+			        ),
+			        "@l",
+			            VAR _w = 'DimDate'[DayOfWeek]
+			            VAR _bw = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _w ), [@b] )
+			            RETURN ROUND ( DIVIDE ( CALCULATE ( [Total Sales] + 0 ) - _bw, _bw ), 2 )
+			    )
+			VAR _best = TOPN ( 1, _l, [@l], DESC )
+			VAR _worst = TOPN ( 1, _l, [@l], ASC )
+			RETURN
+			    IF (
+			        COUNTROWS ( _l ) > 0,
+			        COUNTROWS ( FILTER ( _l, [@l] > 0 ) ) & " of " & COUNTROWS ( _l )
+			            & " holidays sell above an ordinary day of the same weekday · best "
+			            & MAXX ( _best, 'DimDate'[HolidayName] ) & " (" & FORMAT ( MAXX ( _best, [@l] ), "+0%;-0%", "en-US" ) & ") · worst "
+			            & MAXX ( _worst, 'DimDate'[HolidayName] ) & " (" & FORMAT ( MAXX ( _worst, [@l] ), "+0%;-0%", "en-US" ) & ")"
+			    )
+			```
+		displayFolder: HTML
+		lineageTag: a93e865b-0d0c-4bee-a228-73c28f919441
+
+	/// Start of the weekday chart value axis: 0, or the real minimum when it is negative.
+	measure 'Sales by Weekday Axis Start' = MIN ( 0, MINX ( ALLSELECTED ( 'DimDate'[DayName] ), [Total Sales] ) )
+		formatString: $#,0
+		displayFolder: Axis
+		lineageTag: 9f7317e7-5a1c-45db-a52b-59acb1615826
+
+	/// End of the weekday chart value axis: the real maximum, not the rounded tick.
+	measure 'Sales by Weekday Axis End' = MAX ( 0, MAXX ( ALLSELECTED ( 'DimDate'[DayName] ), [Total Sales] ) )
+		formatString: $#,0
+		displayFolder: Axis
+		lineageTag: f949f3a5-69a5-4bcd-a560-cd28c7681c8c
 
 	column Placeholder
 		dataType: string
@@ -317,4 +354,3 @@ table Metric
 				    Result = #table(type table [Placeholder = text], {{""}})
 				in
 				    Result
-

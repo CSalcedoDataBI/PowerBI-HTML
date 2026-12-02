@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
   "name": "hs-html-holiday-effect",
   "position": {
-    "x": 16,
-    "y": 208,
+    "x": 24,
+    "y": 224,
     "z": 0,
-    "height": 500,
-    "width": 840,
+    "height": 472,
+    "width": 832,
     "tabOrder": 0
   },
   "visual": {
@@ -30,10 +30,73 @@
               "nativeQueryRef": "HTML Holiday Effect"
             }
           ]
+        },
+        "sampling": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimDate"
+                    }
+                  },
+                  "Property": "Date"
+                }
+              },
+              "queryRef": "DimDate.Date",
+              "nativeQueryRef": "Date"
+            }
+          ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "DimDate"
+                  }
+                },
+                "Property": "Date"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": false
       }
     },
-    "objects": {},
+    "objects": {
+      "stylesheet": [
+        {
+          "properties": {
+            "stylesheet": {
+              "expr": {
+                "Literal": {
+                  "Value": "'#htmlContent { font-family: ''Segoe UI'', sans-serif; color: #334155; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 10px; box-sizing: border-box; padding: 4px; height: 100%; overflow: hidden; }\n.htmlViewerEntry { display: flex; min-width: 0; cursor: pointer; transition: opacity 120ms ease; }\n.htmlViewerEntry > div { display: flex; flex: 1; min-width: 0; }\n.htmlViewerEntry:empty { display: none; }\n.htmlViewerEntry.unselected { opacity: 0.35; }\n.hol-sheet { flex: 1; min-width: 0; border-radius: 8px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(15, 23, 42, .18); overflow: hidden; display: flex; flex-direction: column; border: 1px solid #E2E8F0; }\n.htmlViewerEntry:hover .hol-sheet { box-shadow: 0 3px 10px rgba(15, 23, 42, .28); border-color: #94A3B8; }\n.hol-head { color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-align: center; padding: 3px 0; background: #64748B; }\n.hol-sheet.up .hol-head { background: #1E7A45; }\n.hol-sheet.down .hol-head { background: #B42318; }\n.hol-day { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 4px 6px 0; }\n.hol-num { font-size: 34px; font-weight: 800; color: #1F3A5F; line-height: 1; }\n.hol-dow { font-size: 11px; color: #64748B; }\n.hol-name { font-size: 11px; font-weight: 600; color: #334155; text-align: center; padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.hol-foot { margin: auto 8px 8px; border-top: 1px dashed #CBD5E1; padding-top: 5px; }\n.hol-vals { display: flex; justify-content: space-between; align-items: baseline; }\n.hol-v { font-size: 14px; font-weight: 700; color: #334155; }\n.hol-l { font-size: 14px; font-weight: 700; color: #64748B; }\n.hol-sheet.up .hol-l { color: #1E7A45; }\n.hol-sheet.down .hol-l { color: #B42318; }\n.hol-base { font-size: 10px; color: #64748B; }\n'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "crossFilter": [
+        {
+          "properties": {
+            "enabled": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "visualContainerObjects": {
       "title": [
         {
@@ -41,7 +104,39 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Holiday effect · sales on each public holiday vs an ordinary day'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Metric"
+                    }
+                  },
+                  "Property": "Holiday Effect Summary"
                 }
               }
             }

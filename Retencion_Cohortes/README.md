@@ -21,10 +21,11 @@ Retencion_Cohortes/
 
 ## Cómo lo conecto a MIS datos
 
-1. Copia la medida `HTML Cohort Retention` de `retencion-cohortes.dax`.
-2. Cambia `'FactSales'[CustomerKey]` y `'FactSales'[OrderDate]` por la clave de cliente y la fecha de pedido de tu tabla de ventas.
-3. Ponla en un visual **HTML Content** sin filtrar el año: la cohorte necesita toda la historia.
+1. Copia de `retencion-cohortes.dax` las medidas `HTML Cohort Retention` (el visual) y `Cohort Retention Summary` (la línea de lectura).
+2. Cambia `'FactSales'[CustomerKey]` y `'FactSales'[OrderDate]` por la clave de cliente y la fecha de pedido de tu tabla de ventas, y `'DimDate'[YearQuarter]` por el trimestre de tu tabla de fechas.
+3. En un visual **HTML Content**: la medida en **Values** y el trimestre en **Context** (una fila por cohorte). En Formato, activa **Cross-filtering** y pega la hoja de estilo del final del `.dax` en **Stylesheet**. Pon `Cohort Retention Summary` como subtítulo (fx) y no filtres el año: la cohorte necesita toda la historia.
 
+Un clic en una cohorte filtra el resto de la página por su trimestre; al pasar el ratón por una celda, dice cuántos puntos se separa de la media de todos los grupos.
 ## Licencia
 
 MIT — ver [LICENSE](../LICENSE). Hecho por [CSalcedoDataBI](https://csalcedodatabi.com).
