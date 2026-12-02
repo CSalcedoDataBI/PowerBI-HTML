@@ -43,7 +43,7 @@ Read every changed line, and open every changed zip. These are the checks of thi
    - no local disk paths, no `.pbi/localSettings.json` or `cache.abf`, no personal e-mails (the site
      contact address is public), no links to private repos.
    `tools/check-gallery.ps1` and its tests hold the patterns, so the check skips them: a PR that
-   changes them is scanned by your reading only. For such a PR, diff both files against `main`
+   changes them is scanned by your reading only. For such a PR, and for one that changes `.github/workflows/check.yml`, diff those files against `main`
    line by line: a PR runs its own version of the check, so a weakened pattern would pass itself.
 2. **Each visual passes TOP, free tier.** For every visual folder the PR adds or changes, run the
    factory plugin's TOP v3 check on its PBIP and read `cortex/visuales-top.md` of the same plugin:

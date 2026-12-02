@@ -17,7 +17,7 @@
 
 ## Norte
 
-- **Plan actual:** los issues abiertos de este repo; cada PR responde a uno (el de NORTE es el #16).
+- **Plan actual:** los issues abiertos de este repo; cada PR responde a uno (el que creó esta ficha es el #16).
 - **Lo que este repo NO es:**
   - el taller donde se construyen los visuales, ni la herramienta que los genera;
   - la web: las fichas y la página de la galería viven en el repo de la web y no se tocan desde aquí;
@@ -38,7 +38,7 @@ Lo que no se toca sin un paso del plan que lo nombre:
 - El modelo maestro Contoso-Retail de cada `pbip/*.SemanticModel/` — lee los datos públicos de
   SampleDataSets; cambiar su origen o sus tablas en un paquete lo separa de los demás. El nombre
   heredado `VEDAFXChangeType` se queda hasta que el #17 se decida.
-- `tools/check-package.ps1` y `tools/check-gallery.ps1` — son la puerta de entrada; relajarlos pide
+- `tools/check-package.ps1`, `tools/check-gallery.ps1` y `.github/workflows/check.yml` — son la puerta de entrada; relajarlos pide
   un issue que lo diga.
 - `LICENSE` (MIT) y `CONTRIBUTING.md` — el contrato con quien descarga y con quien contribuye.
 
@@ -66,4 +66,4 @@ Lo que no se toca sin un paso del plan que lo nombre:
 
 ## Aprobación
 
-Aprobada: 2026-12-02 (padre, por delegación: Cristóbal, 2026-12-02, «Ok, por favor, sí, dale un experto propio»; revisada tras el panel de la #18)
+Aprobada: 2026-12-02 (padre, por delegación: Cristóbal, 2026-12-02, «Ok, por favor, sí, dale un experto propio»; revisada tras el panel y el experto de la #18)
