@@ -38,7 +38,7 @@ $patterns = [ordered]@{
   'password or key value' = '(?i)\b(password|pwd|accountkey|sharedaccesskey|client_secret)\s*[=:]\s*["'']?[^\s;"'',]{4,}'
   'tenant or workspace'   = '(?i)app\.powerbi\.com/groups/|powerbi://api\.powerbi\.com|"?\b(tenantId|workspaceId|groupId|datasetId)\b"?\s*[:=]\s*"?[0-9a-f]{8}-'
   'cloud data source'     = '(?i)[a-z0-9-]+\.(database\.windows\.net|sharepoint\.com|dfs\.core\.windows\.net|blob\.core\.windows\.net|datawarehouse\.fabric\.microsoft\.com)|onmicrosoft\.com'
-  'local path'            = '(?i)\b[a-z]:\\(users|mis-repo)\\|/Users/[A-Za-z0-9._-]+/|\\AppData\\'
+  'local path'            = '(?i)\b[a-z]:[\\/](users|mis-repo)[\\/]|/Users/[A-Za-z0-9._~-]+/|[\\/]AppData[\\/]'
   'e-mail address'        = '[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com)(?!example\.com)(?!csalcedodatabi\.com)[A-Za-z0-9-]+\.[A-Za-z][A-Za-z.]+'
   'internal library name' = '\b\x56EDA'
 }

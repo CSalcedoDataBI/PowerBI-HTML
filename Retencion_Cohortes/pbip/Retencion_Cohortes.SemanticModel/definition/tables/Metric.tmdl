@@ -325,7 +325,7 @@ table Metric
 			    )
 		lineageTag: b56b2c37-c84d-4ff1-8eda-81b5c3fa7c73
 
-		annotation HtmlStudio_Template = C:/Users/CRISTO~1/AppData/Local/Temp/claude/076a4ae5c7a75e58/35cb326d-f469-49b1-9c65-ebff44bb2bda/scratchpad/html-src/retencion-cohortes.html
+		annotation HtmlStudio_Template = retencion-cohortes.html
 
 	/// Narrative line under the cohort grid: the next-quarter return rate and how the largest group holds up.
 	measure 'Cohort Retention Summary' = ```

@@ -49,6 +49,12 @@ Describe 'check-gallery' {
   It 'fails on a local disk path' {
     (Invoke-Check $R 'docs/note.md' 'saved in D:\MIS-REPO\x').Code | Should -Be 1
   }
+  It 'fails on a local path written with forward slashes' {
+    (Invoke-Check $R 'Foo/Metric.tmdl' 'annotation HtmlStudio_Template = C:/Users/ABC~1/AppData/Local/Temp/x.html').Code | Should -Be 1
+  }
+  It 'fails on a short 8.3 user folder' {
+    (Invoke-Check $R 'docs/note.md' 'see /Users/ABC~1/notes').Code | Should -Be 1
+  }
   It 'fails on the internal library name' {
     $r = Invoke-Check $R 'Foo/foo.dax' "`u{56}EDA_Format = 1"
     $r.Code | Should -Be 1
