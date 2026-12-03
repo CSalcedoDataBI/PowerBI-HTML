@@ -36,8 +36,9 @@ Lo que no se toca sin un paso del plan que lo nombre:
 - `publicCustomVisuals` de cada `definition/report.json` — quitar un id deja el visual en blanco
   («add it to this report first»); un paquete solo **añade** ids.
 - El modelo maestro Contoso-Retail de cada `pbip/*.SemanticModel/` — lee los datos públicos de
-  SampleDataSets; cambiar su origen o sus tablas en un paquete lo separa de los demás. El nombre
-  heredado `VEDAFXChangeType` se queda hasta que el #17 se decida.
+  SampleDataSets; cambiar su origen o sus tablas en un paquete lo separa de los demás. Su función
+  de tipado se llama `ChangeTypeFxNoErrors` (#17); un paquete nuevo parte de un maestro que ya la
+  lleve con ese nombre.
 - `tools/check-package.ps1`, `tools/check-gallery.ps1` y `.github/workflows/check.yml` — son la puerta de entrada; relajarlos pide
   un issue que lo diga.
 - `LICENSE` (MIT) y `CONTRIBUTING.md` — el contrato con quien descarga y con quien contribuye.
@@ -53,7 +54,7 @@ Lo que no se toca sin un paso del plan que lo nombre:
 - **Check de CI requerido:** `gallery check` (workflow `check`), exigido por el ruleset
   `main protegida` de `main` (0 aprobaciones). Mira solo lo que añade cada PR: sin secretos, sin
   IDs de tenant ni de área de trabajo, sin rutas locales, sin correos, sin el nombre de la librería
-  interna (salvo la función heredada del #17), JSON válido, el texto de los zips cambiados y
+  interna, JSON válido, el texto de los zips cambiados y
   `tools/check-package.ps1` en cada carpeta de visual tocada.
 - **Suite de tests:** `pwsh -NoProfile -File tools/check-gallery.ps1 -Base origin/main` e
   `Import-Module Pester -MinimumVersion 5.0 -MaximumVersion 5.99; Invoke-Pester tests`.
@@ -66,4 +67,4 @@ Lo que no se toca sin un paso del plan que lo nombre:
 
 ## Aprobación
 
-Aprobada: 2026-12-02 (padre, por delegación: Cristóbal, 2026-12-02, «Ok, por favor, sí, dale un experto propio»; revisada tras el panel y el experto de la #18)
+Aprobada: 2026-12-02 (padre, por delegación: Cristóbal, 2026-12-02, «si ya esta entonce ok para Sigue pendiente tu OK a la CSalcedoDataBI/PowerBI-HTML#19 (quitar […] de los paquetes) y que apruebes su ficha»; ficha cambiada en la #19, issue #17. Antes: Cristóbal, 2026-12-02, «Ok, por favor, sí, dale un experto propio», en la #18)

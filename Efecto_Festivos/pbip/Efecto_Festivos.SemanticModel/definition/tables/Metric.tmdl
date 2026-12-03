@@ -293,7 +293,7 @@ table Metric
 			    )
 		lineageTag: 0d4a69a8-5199-4b88-946d-84a596327dd0
 
-		annotation HtmlStudio_Template = C:/Users/CRISTO~1/AppData/Local/Temp/claude/076a4ae5c7a75e58/35cb326d-f469-49b1-9c65-ebff44bb2bda/scratchpad/html-src/efecto-festivos.html
+		annotation HtmlStudio_Template = efecto-festivos.html
 
 	/// Narrative line under the holiday sheets: how many holidays sell above an ordinary day, the best and the worst.
 	measure 'Holiday Effect Summary' = ```

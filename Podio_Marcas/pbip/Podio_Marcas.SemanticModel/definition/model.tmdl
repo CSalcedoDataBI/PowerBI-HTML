@@ -11,7 +11,7 @@ annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode","CopilotTooling"]
 
-annotation PBI_QueryOrder = ["DimCurrency","DimCustomer","DimDate","DimProduct","DimStore","FactSales","DataBaseUrl","FactSalesSource","LastOrderDate","VEDAFXChangeType","CSalcedoCalendar","Metric"]
+annotation PBI_QueryOrder = ["DimCurrency","DimCustomer","DimDate","DimProduct","DimStore","FactSales","DataBaseUrl","FactSalesSource","LastOrderDate","ChangeTypeFxNoErrors","CSalcedoCalendar","Metric"]
 
 ref table DimCurrency
 ref table DimCustomer

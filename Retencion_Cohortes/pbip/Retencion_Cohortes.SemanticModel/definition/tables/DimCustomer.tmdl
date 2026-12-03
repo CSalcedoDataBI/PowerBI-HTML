@@ -118,7 +118,7 @@ table DimCustomer
 				    #"Model query" =
 				        let
 				        	Source = Parquet.Document(Binary.Buffer(Web.Contents(DataBaseUrl, [RelativePath="DimCustomer.parquet"]))),
-				        	Typed = VEDAFXChangeType(Source, {{"Birthday", type date}, {"StartDT", type date}, {"EndDT", type date}})
+				        	Typed = ChangeTypeFxNoErrors(Source, {{"Birthday", type date}, {"StartDT", type date}, {"EndDT", type date}})
 				        in
 				        	Typed,
 				    // the cut-offs of every band of the plan as data: [from, to), the first and last open

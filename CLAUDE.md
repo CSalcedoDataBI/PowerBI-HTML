@@ -10,7 +10,7 @@ La web csalcedodatabi.com enlaza sus carpetas y sus zips. **Repo público:** tod
 - **Antes de abrir la PR:** `pwsh -NoProfile -File tools/check-gallery.ps1 -Base origin/main` e
   `Import-Module Pester -MinimumVersion 5.0 -MaximumVersion 5.99; Invoke-Pester tests`.
 - **Nunca:** secretos, IDs de un servicio real de Power BI, rutas locales, nombres o datos de un
-  cliente, ni el nombre de la librería interna (patrón en `tools/check-gallery.ps1`; la función
-  heredada del modelo maestro espera al #17).
+  cliente, ni el nombre de la librería interna (patrón en `tools/check-gallery.ps1`, sin
+  excepciones desde el #17).
 - **Otros repos no se tocan desde aquí:** la web tiene su propia PR; un fallo de la herramienta que
   construye los visuales va a la skill de feedback de esa herramienta.
