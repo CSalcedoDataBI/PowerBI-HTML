@@ -67,4 +67,4 @@ Lo que no se toca sin un paso del plan que lo nombre:
 
 ## Aprobación
 
-Aprobada: 2026-12-02 (padre, por delegación: Cristóbal, 2026-12-02, «Ok, por favor, sí, dale un experto propio»; revisada tras el panel y el experto de la #18)
+Aprobada: 2026-12-02 (padre, por delegación: Cristóbal, 2026-12-02, «si ya esta entonce ok para Sigue pendiente tu OK a la CSalcedoDataBI/PowerBI-HTML#19 (quitar […] de los paquetes) y que apruebes su ficha»; ficha cambiada en la #19, issue #17. Antes: Cristóbal, 2026-12-02, «Ok, por favor, sí, dale un experto propio», en la #18)
