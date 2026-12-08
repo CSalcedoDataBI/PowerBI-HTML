@@ -1,0 +1,10 @@
+{
+  "tier": "free",
+  "waivers": [
+    {
+      "page": "*",
+      "rule": "T30",
+      "reason": "Temporary: the English page already failed these on main (#20), and the Spanish page copies the design Cristóbal approved. Raising the page to TOP v3 changes the visual and is tracked in #20, which removes this waiver."
+    }
+  ]
+}

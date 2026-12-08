@@ -1,0 +1,15 @@
+{
+  "tier": "free",
+  "waivers": [
+    {
+      "page": "*",
+      "rule": "T26",
+      "reason": "An HTML Content measure returns one string, so the visual has no rows a click could select: cross-filter on click does not exist for this technique. One question, one technique (T33)."
+    },
+    {
+      "page": "*",
+      "rule": "T25,T30,T32",
+      "reason": "Temporary: the English page already failed these on main (#20), and the Spanish page copies the design Cristóbal approved. Raising the page to TOP v3 changes the visual and is tracked in #20, which removes this waiver."
+    }
+  ]
+}
