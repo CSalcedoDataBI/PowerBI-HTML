@@ -1,0 +1,89 @@
+-- HTML Calendar Month Weekday: the sales calendar in HTML, in English.
+-- Put it in an HTML Content visual. Needs a date table with Month (1-12), DayOfWeek (0 = Monday)
+-- and DayName, and a sales measure. Free at csalcedodatabi.com
+
+'HTML Calendar Month Weekday' =
+    -- Colours
+    VAR _blue = "#1F3A5F"
+    VAR _barBlue = "#9FB7D4"
+    VAR _orange = "#E4572E"
+    VAR _grey = "#64748B"
+    VAR _ink = "#334155"
+    -- Data: sales per month and weekday, and per month
+    VAR _cells =
+        ADDCOLUMNS (
+            CROSSJOIN ( VALUES ( 'DimDate'[Month] ), VALUES ( 'DimDate'[DayOfWeek] ) ),
+            "@v", [Total Sales] + 0
+        )
+    VAR _max = MAXX ( _cells, [@v] )
+    VAR _months = ADDCOLUMNS ( VALUES ( 'DimDate'[Month] ), "@m", [Total Sales] + 0 )
+    VAR _days = SUMMARIZE ( ALL ( 'DimDate' ), 'DimDate'[DayOfWeek], 'DimDate'[DayName] )
+    VAR _mmax = MAXX ( _months, [@m] )
+    VAR _year = SELECTEDVALUE ( 'DimDate'[Year] )
+    RETURN
+        -- Header: title and how to read it
+        "<div style=""font-family:'Segoe UI',sans-serif;color:" & _ink
+            & ";width:100%;height:100%;display:flex;flex-direction:column""> "
+        & "<div style=""font-size:15px;font-weight:600;color:" & _blue
+            & ";margin:2px 0 2px 4px"">Sales by month and weekday"
+            & IF ( ISBLANK ( _year ), "", " · " & _year ) & "</div> "
+        & "<div style=""font-size:11px;color:" & _grey & ";margin:0 0 6px 4px"">"
+            & "Darker = more sales · outlined = best cell · bars on top = month totals</div> "
+        & "<svg viewBox=""0 0 1000 560"" preserveAspectRatio=""xMidYMid meet"""
+            & " style=""flex:1;width:100%""> "
+        -- One bar, its total and the month name per month
+        & CONCATENATEX (
+            _months,
+            VAR _share = DIVIDE ( [@m], _mmax )
+            VAR _date = DATE ( 2000, 'DimDate'[Month], 1 )
+            VAR _col = ( 'DimDate'[Month] - 1 ) * 74
+            RETURN
+                -- Bar: its height is the month's share of the best month
+                "<rect x=""" & ROUND ( 90 + _col + 6, 0 )
+                    & """ y=""" & ROUND ( 96 - _share * 60, 0 )
+                    & """ width=""62"" height=""" & ROUND ( _share * 60, 0 )
+                    & """ rx=""3"" fill=""" & _barBlue & """>"
+                    & "<title>" & FORMAT ( _date, "MMMM", "en-US" ) & ": "
+                    & FORMAT ( [@m], "$#,0", "en-US" ) & "</title></rect> "
+                -- Month total above the bar
+                & "<text x=""" & ROUND ( 90 + _col + 37, 0 )
+                    & """ y=""" & ROUND ( 90 - _share * 60, 0 )
+                    & """ text-anchor=""middle"" font-size=""11"" fill=""" & _ink & """>"
+                    & FORMAT ( [@m] / 1000000, "$#,0.0", "en-US" ) & "M</text> "
+                -- Month name
+                & "<text x=""" & ROUND ( 90 + _col + 37, 0 )
+                    & """ y=""118"" text-anchor=""middle"" font-size=""12"""
+                    & " font-weight=""600"" fill=""" & _ink & """>"
+                    & FORMAT ( _date, "MMM", "en-US" ) & "</text>",
+            "",
+            'DimDate'[Month], ASC
+        ) & " "
+        -- Weekday names on the left
+        & CONCATENATEX (
+            _days,
+            "<text x=""80"" y=""" & ROUND ( 130 + 'DimDate'[DayOfWeek] * 60 + 36, 0 )
+                & """ text-anchor=""end"" font-size=""12"" fill=""" & _grey & """>"
+                & LEFT ( 'DimDate'[DayName], 3 ) & "</text>",
+            "",
+            'DimDate'[DayOfWeek], ASC
+        ) & " "
+        -- One cell per month and weekday; the best one outlined
+        & CONCATENATEX (
+            _cells,
+            VAR _date = DATE ( 2000, 'DimDate'[Month], 1 )
+            RETURN
+                "<rect x=""" & ROUND ( 90 + ( 'DimDate'[Month] - 1 ) * 74 + 3, 0 )
+                    & """ y=""" & ROUND ( 130 + 'DimDate'[DayOfWeek] * 60 + 3, 0 )
+                    & """ width=""68"" height=""54"" rx=""5"" fill=""" & _blue
+                    & """ fill-opacity=""" & FORMAT ( 0.06 + 0.94 * DIVIDE ( [@v], _max ), "0.00", "en-US" )
+                    & """ stroke=""" & IF ( [@v] = _max, _orange, "none" )
+                    & """ stroke-width=""3"">"
+                    & "<title>" & FORMAT ( _date, "MMM", "en-US" )
+                    & ", weekday " & ( 'DimDate'[DayOfWeek] + 1 ) & ": "
+                    & FORMAT ( [@v], "$#,0", "en-US" ) & "</title></rect>",
+            "",
+            'DimDate'[Month], ASC,
+            'DimDate'[DayOfWeek], ASC
+        ) & " "
+        & "</svg> "
+        & "</div>"

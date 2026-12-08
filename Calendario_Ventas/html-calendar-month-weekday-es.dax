@@ -1,0 +1,95 @@
+-- HTML Calendar Month Weekday ES: el calendario de ventas en HTML, en español.
+-- Ponla en un visual HTML Content. Necesita una tabla de fechas con Month (1-12) y
+-- DayOfWeek (0 = lunes), y una medida de ventas. Gratis en csalcedodatabi.com
+
+'HTML Calendar Month Weekday ES' =
+    -- Colores
+    VAR _azul = "#1F3A5F"
+    VAR _azulBarra = "#9FB7D4"
+    VAR _naranja = "#E4572E"
+    VAR _gris = "#64748B"
+    VAR _tinta = "#334155"
+    -- Datos: ventas por mes y día de la semana, y por mes
+    VAR _celdas =
+        ADDCOLUMNS (
+            CROSSJOIN ( VALUES ( 'DimDate'[Month] ), VALUES ( 'DimDate'[DayOfWeek] ) ),
+            "@v", [Total Sales] + 0
+        )
+    VAR _max = MAXX ( _celdas, [@v] )
+    VAR _meses = ADDCOLUMNS ( VALUES ( 'DimDate'[Month] ), "@m", [Total Sales] + 0 )
+    VAR _dias = SUMMARIZE ( ALL ( 'DimDate' ), 'DimDate'[DayOfWeek] )
+    VAR _mmax = MAXX ( _meses, [@m] )
+    VAR _anio = SELECTEDVALUE ( 'DimDate'[Year] )
+    RETURN
+        -- Cabecera: título y cómo se lee
+        "<div style=""font-family:'Segoe UI',sans-serif;color:" & _tinta
+            & ";width:100%;height:100%;display:flex;flex-direction:column""> "
+        & "<div style=""font-size:15px;font-weight:600;color:" & _azul
+            & ";margin:2px 0 2px 4px"">Ventas por mes y día de la semana"
+            & IF ( ISBLANK ( _anio ), "", " · " & _anio ) & "</div> "
+        & "<div style=""font-size:11px;color:" & _gris & ";margin:0 0 6px 4px"">"
+            & "Más oscuro = más ventas · recuadrada = la mejor celda · barras de arriba = total del mes</div> "
+        & "<svg viewBox=""0 0 1000 560"" preserveAspectRatio=""xMidYMid meet"""
+            & " style=""flex:1;width:100%""> "
+        -- Una barra, su total y el nombre por mes
+        & CONCATENATEX (
+            _meses,
+            VAR _parte = DIVIDE ( [@m], _mmax )
+            VAR _fecha = DATE ( 2000, 'DimDate'[Month], 1 )
+            -- Mes corto en español, sin punto y con mayúscula: «Ene»
+            VAR _corto = SUBSTITUTE ( FORMAT ( _fecha, "MMM", "es-CO" ), ".", "" )
+            VAR _mes = UPPER ( LEFT ( _corto, 1 ) ) & MID ( _corto, 2, 2 )
+            VAR _col = ( 'DimDate'[Month] - 1 ) * 74
+            RETURN
+                -- Barra: su alto es la parte del mejor mes
+                "<rect x=""" & ROUND ( 90 + _col + 6, 0 )
+                    & """ y=""" & ROUND ( 96 - _parte * 60, 0 )
+                    & """ width=""62"" height=""" & ROUND ( _parte * 60, 0 )
+                    & """ rx=""3"" fill=""" & _azulBarra & """>"
+                    & "<title>" & FORMAT ( _fecha, "MMMM", "es-CO" ) & ": "
+                    & FORMAT ( [@m], "$#,0", "es-CO" ) & "</title></rect> "
+                -- Total del mes sobre la barra
+                & "<text x=""" & ROUND ( 90 + _col + 37, 0 )
+                    & """ y=""" & ROUND ( 90 - _parte * 60, 0 )
+                    & """ text-anchor=""middle"" font-size=""11"" fill=""" & _tinta & """>"
+                    & FORMAT ( [@m] / 1000000, "$#,0.0", "es-CO" ) & "M</text> "
+                -- Nombre del mes
+                & "<text x=""" & ROUND ( 90 + _col + 37, 0 )
+                    & """ y=""118"" text-anchor=""middle"" font-size=""12"""
+                    & " font-weight=""600"" fill=""" & _tinta & """>"
+                    & _mes & "</text>",
+            "",
+            'DimDate'[Month], ASC
+        ) & " "
+        -- Días de la semana a la izquierda: el 1-1-2024 fue lunes
+        & CONCATENATEX (
+            _dias,
+            VAR _corto = SUBSTITUTE ( FORMAT ( DATE ( 2024, 1, 1 ) + 'DimDate'[DayOfWeek], "ddd", "es-CO" ), ".", "" )
+            RETURN
+                "<text x=""80"" y=""" & ROUND ( 130 + 'DimDate'[DayOfWeek] * 60 + 36, 0 )
+                    & """ text-anchor=""end"" font-size=""12"" fill=""" & _gris & """>"
+                    & UPPER ( LEFT ( _corto, 1 ) ) & MID ( _corto, 2, 2 ) & "</text>",
+            "",
+            'DimDate'[DayOfWeek], ASC
+        ) & " "
+        -- Una celda por mes y día; la mejor, recuadrada
+        & CONCATENATEX (
+            _celdas,
+            VAR _fecha = DATE ( 2000, 'DimDate'[Month], 1 )
+            VAR _dia = FORMAT ( DATE ( 2024, 1, 1 ) + 'DimDate'[DayOfWeek], "dddd", "es-CO" )
+            RETURN
+                "<rect x=""" & ROUND ( 90 + ( 'DimDate'[Month] - 1 ) * 74 + 3, 0 )
+                    & """ y=""" & ROUND ( 130 + 'DimDate'[DayOfWeek] * 60 + 3, 0 )
+                    & """ width=""68"" height=""54"" rx=""5"" fill=""" & _azul
+                    -- Opacidad con punto decimal: el SVG no acepta coma
+                    & """ fill-opacity=""" & FORMAT ( 0.06 + 0.94 * DIVIDE ( [@v], _max ), "0.00", "en-US" )
+                    & """ stroke=""" & IF ( [@v] = _max, _naranja, "none" )
+                    & """ stroke-width=""3"">"
+                    & "<title>" & FORMAT ( _fecha, "MMMM", "es-CO" ) & ", " & _dia & ": "
+                    & FORMAT ( [@v], "$#,0", "es-CO" ) & "</title></rect>",
+            "",
+            'DimDate'[Month], ASC,
+            'DimDate'[DayOfWeek], ASC
+        ) & " "
+        & "</svg> "
+        & "</div>"

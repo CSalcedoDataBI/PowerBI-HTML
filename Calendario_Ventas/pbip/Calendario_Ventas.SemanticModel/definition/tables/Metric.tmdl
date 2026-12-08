@@ -190,6 +190,13 @@ table Metric
 
 	/// A month by weekday grid of the year's sales: darker cells sell more, the best cell is outlined, totals per month on top. By CSalcedoDataBI.
 	measure 'HTML Calendar Month Weekday' =
+			-- Colours
+			VAR _blue = "#1F3A5F"
+			VAR _barBlue = "#9FB7D4"
+			VAR _orange = "#E4572E"
+			VAR _grey = "#64748B"
+			VAR _ink = "#334155"
+			-- Data: sales per month and weekday, and per month
 			VAR _cells =
 			    ADDCOLUMNS (
 			        CROSSJOIN ( VALUES ( 'DimDate'[Month] ), VALUES ( 'DimDate'[DayOfWeek] ) ),
@@ -201,34 +208,167 @@ table Metric
 			VAR _mmax = MAXX ( _months, [@m] )
 			VAR _year = SELECTEDVALUE ( 'DimDate'[Year] )
 			RETURN
-			    "<div style=""font-family:'Segoe UI',sans-serif;color:#334155;width:100%;height:100%;display:flex;flex-direction:column""> "
-			        & "<div style=""font-size:15px;font-weight:600;color:#1F3A5F;margin:2px 0 2px 4px"">Sales by month and weekday" & IF ( ISBLANK ( _year ), "", " · " & _year ) & "</div> "
-			        & "<div style=""font-size:11px;color:#64748B;margin:0 0 6px 4px"">Darker = more sales · outlined = best cell · bars on top = month totals</div> "
-			        & "<svg viewBox=""0 0 1000 560"" preserveAspectRatio=""xMidYMid meet"" style=""flex:1;width:100%""> "
-			        & CONCATENATEX (
-			            _months,
-			            "<rect x=""" & ROUND ( 90 + ( 'DimDate'[Month] - 1 ) * 74 + 6, 0 ) & """ y=""" & ROUND ( 96 - DIVIDE ( [@m], _mmax ) * 60, 0 ) & """ width=""62"" height=""" & ROUND ( DIVIDE ( [@m], _mmax ) * 60, 0 ) & """ rx=""3"" fill=""#9FB7D4""><title>" & FORMAT ( DATE ( 2000, 'DimDate'[Month], 1 ), "MMMM", "en-US" ) & ": " & FORMAT ( [@m], "$#,0", "en-US" ) & "</title></rect> "
-			                & "<text x=""" & ROUND ( 90 + ( 'DimDate'[Month] - 1 ) * 74 + 37, 0 ) & """ y=""" & ROUND ( 90 - DIVIDE ( [@m], _mmax ) * 60, 0 ) & """ text-anchor=""middle"" font-size=""11"" fill=""#334155"">" & FORMAT ( [@m] / 1000000, "$#,0.0", "en-US" ) & "M</text> "
-			                & "<text x=""" & ROUND ( 90 + ( 'DimDate'[Month] - 1 ) * 74 + 37, 0 ) & """ y=""118"" text-anchor=""middle"" font-size=""12"" font-weight=""600"" fill=""#334155"">" & FORMAT ( DATE ( 2000, 'DimDate'[Month], 1 ), "MMM", "en-US" ) & "</text>",
-			            "",
-			            'DimDate'[Month], ASC
-			        ) & " "
-			        & CONCATENATEX (
-			            _days,
-			            "<text x=""80"" y=""" & ROUND ( 130 + 'DimDate'[DayOfWeek] * 60 + 36, 0 ) & """ text-anchor=""end"" font-size=""12"" fill=""#64748B"">" & LEFT ( 'DimDate'[DayName], 3 ) & "</text>",
-			            "",
-			            'DimDate'[DayOfWeek], ASC
-			        ) & " "
-			        & CONCATENATEX (
-			            _cells,
-			            "<rect x=""" & ROUND ( 90 + ( 'DimDate'[Month] - 1 ) * 74 + 3, 0 ) & """ y=""" & ROUND ( 130 + 'DimDate'[DayOfWeek] * 60 + 3, 0 ) & """ width=""68"" height=""54"" rx=""5"" fill=""#1F3A5F"" fill-opacity=""" & FORMAT ( 0.06 + 0.94 * DIVIDE ( [@v], _max ), "0.00", "en-US" ) & """ stroke=""" & IF ( [@v] = _max, "#E4572E", "none" ) & """ stroke-width=""3""><title>" & FORMAT ( DATE ( 2000, 'DimDate'[Month], 1 ), "MMM", "en-US" ) & ", weekday " & ( 'DimDate'[DayOfWeek] + 1 ) & ": " & FORMAT ( [@v], "$#,0", "en-US" ) & "</title></rect>",
-			            "",
-			            'DimDate'[Month], ASC,
-			            'DimDate'[DayOfWeek], ASC
-			        ) & " "
-			        & "</svg> "
-			        & "</div>"
+			    -- Header: title and how to read it
+			    "<div style=""font-family:'Segoe UI',sans-serif;color:" & _ink
+			        & ";width:100%;height:100%;display:flex;flex-direction:column""> "
+			    & "<div style=""font-size:15px;font-weight:600;color:" & _blue
+			        & ";margin:2px 0 2px 4px"">Sales by month and weekday"
+			        & IF ( ISBLANK ( _year ), "", " · " & _year ) & "</div> "
+			    & "<div style=""font-size:11px;color:" & _grey & ";margin:0 0 6px 4px"">"
+			        & "Darker = more sales · outlined = best cell · bars on top = month totals</div> "
+			    & "<svg viewBox=""0 0 1000 560"" preserveAspectRatio=""xMidYMid meet"""
+			        & " style=""flex:1;width:100%""> "
+			    -- One bar, its total and the month name per month
+			    & CONCATENATEX (
+			        _months,
+			        VAR _share = DIVIDE ( [@m], _mmax )
+			        VAR _date = DATE ( 2000, 'DimDate'[Month], 1 )
+			        VAR _col = ( 'DimDate'[Month] - 1 ) * 74
+			        RETURN
+			            -- Bar: its height is the month's share of the best month
+			            "<rect x=""" & ROUND ( 90 + _col + 6, 0 )
+			                & """ y=""" & ROUND ( 96 - _share * 60, 0 )
+			                & """ width=""62"" height=""" & ROUND ( _share * 60, 0 )
+			                & """ rx=""3"" fill=""" & _barBlue & """>"
+			                & "<title>" & FORMAT ( _date, "MMMM", "en-US" ) & ": "
+			                & FORMAT ( [@m], "$#,0", "en-US" ) & "</title></rect> "
+			            -- Month total above the bar
+			            & "<text x=""" & ROUND ( 90 + _col + 37, 0 )
+			                & """ y=""" & ROUND ( 90 - _share * 60, 0 )
+			                & """ text-anchor=""middle"" font-size=""11"" fill=""" & _ink & """>"
+			                & FORMAT ( [@m] / 1000000, "$#,0.0", "en-US" ) & "M</text> "
+			            -- Month name
+			            & "<text x=""" & ROUND ( 90 + _col + 37, 0 )
+			                & """ y=""118"" text-anchor=""middle"" font-size=""12"""
+			                & " font-weight=""600"" fill=""" & _ink & """>"
+			                & FORMAT ( _date, "MMM", "en-US" ) & "</text>",
+			        "",
+			        'DimDate'[Month], ASC
+			    ) & " "
+			    -- Weekday names on the left
+			    & CONCATENATEX (
+			        _days,
+			        "<text x=""80"" y=""" & ROUND ( 130 + 'DimDate'[DayOfWeek] * 60 + 36, 0 )
+			            & """ text-anchor=""end"" font-size=""12"" fill=""" & _grey & """>"
+			            & LEFT ( 'DimDate'[DayName], 3 ) & "</text>",
+			        "",
+			        'DimDate'[DayOfWeek], ASC
+			    ) & " "
+			    -- One cell per month and weekday; the best one outlined
+			    & CONCATENATEX (
+			        _cells,
+			        VAR _date = DATE ( 2000, 'DimDate'[Month], 1 )
+			        RETURN
+			            "<rect x=""" & ROUND ( 90 + ( 'DimDate'[Month] - 1 ) * 74 + 3, 0 )
+			                & """ y=""" & ROUND ( 130 + 'DimDate'[DayOfWeek] * 60 + 3, 0 )
+			                & """ width=""68"" height=""54"" rx=""5"" fill=""" & _blue
+			                & """ fill-opacity=""" & FORMAT ( 0.06 + 0.94 * DIVIDE ( [@v], _max ), "0.00", "en-US" )
+			                & """ stroke=""" & IF ( [@v] = _max, _orange, "none" )
+			                & """ stroke-width=""3"">"
+			                & "<title>" & FORMAT ( _date, "MMM", "en-US" )
+			                & ", weekday " & ( 'DimDate'[DayOfWeek] + 1 ) & ": "
+			                & FORMAT ( [@v], "$#,0", "en-US" ) & "</title></rect>",
+			        "",
+			        'DimDate'[Month], ASC,
+			        'DimDate'[DayOfWeek], ASC
+			    ) & " "
+			    & "</svg> "
+			    & "</div>"
 		lineageTag: 5e1c0a00-0000-4000-8000-000000000013
+
+	/// Spanish version of 'HTML Calendar Month Weekday' for the «Español» page: same grid, Spanish month and weekday names and es-CO number formats. By CSalcedoDataBI.
+	measure 'HTML Calendar Month Weekday ES' =
+			-- Colores
+			VAR _azul = "#1F3A5F"
+			VAR _azulBarra = "#9FB7D4"
+			VAR _naranja = "#E4572E"
+			VAR _gris = "#64748B"
+			VAR _tinta = "#334155"
+			-- Datos: ventas por mes y día de la semana, y por mes
+			VAR _celdas =
+			    ADDCOLUMNS (
+			        CROSSJOIN ( VALUES ( 'DimDate'[Month] ), VALUES ( 'DimDate'[DayOfWeek] ) ),
+			        "@v", [Total Sales] + 0
+			    )
+			VAR _max = MAXX ( _celdas, [@v] )
+			VAR _meses = ADDCOLUMNS ( VALUES ( 'DimDate'[Month] ), "@m", [Total Sales] + 0 )
+			VAR _dias = SUMMARIZE ( ALL ( 'DimDate' ), 'DimDate'[DayOfWeek] )
+			VAR _mmax = MAXX ( _meses, [@m] )
+			VAR _anio = SELECTEDVALUE ( 'DimDate'[Year] )
+			RETURN
+			    -- Cabecera: título y cómo se lee
+			    "<div style=""font-family:'Segoe UI',sans-serif;color:" & _tinta
+			        & ";width:100%;height:100%;display:flex;flex-direction:column""> "
+			    & "<div style=""font-size:15px;font-weight:600;color:" & _azul
+			        & ";margin:2px 0 2px 4px"">Ventas por mes y día de la semana"
+			        & IF ( ISBLANK ( _anio ), "", " · " & _anio ) & "</div> "
+			    & "<div style=""font-size:11px;color:" & _gris & ";margin:0 0 6px 4px"">"
+			        & "Más oscuro = más ventas · recuadrada = la mejor celda · barras de arriba = total del mes</div> "
+			    & "<svg viewBox=""0 0 1000 560"" preserveAspectRatio=""xMidYMid meet"""
+			        & " style=""flex:1;width:100%""> "
+			    -- Una barra, su total y el nombre por mes
+			    & CONCATENATEX (
+			        _meses,
+			        VAR _parte = DIVIDE ( [@m], _mmax )
+			        VAR _fecha = DATE ( 2000, 'DimDate'[Month], 1 )
+			        -- Mes corto en español, sin punto y con mayúscula: «Ene»
+			        VAR _corto = SUBSTITUTE ( FORMAT ( _fecha, "MMM", "es-CO" ), ".", "" )
+			        VAR _mes = UPPER ( LEFT ( _corto, 1 ) ) & MID ( _corto, 2, 2 )
+			        VAR _col = ( 'DimDate'[Month] - 1 ) * 74
+			        RETURN
+			            -- Barra: su alto es la parte del mejor mes
+			            "<rect x=""" & ROUND ( 90 + _col + 6, 0 )
+			                & """ y=""" & ROUND ( 96 - _parte * 60, 0 )
+			                & """ width=""62"" height=""" & ROUND ( _parte * 60, 0 )
+			                & """ rx=""3"" fill=""" & _azulBarra & """>"
+			                & "<title>" & FORMAT ( _fecha, "MMMM", "es-CO" ) & ": "
+			                & FORMAT ( [@m], "$#,0", "es-CO" ) & "</title></rect> "
+			            -- Total del mes sobre la barra
+			            & "<text x=""" & ROUND ( 90 + _col + 37, 0 )
+			                & """ y=""" & ROUND ( 90 - _parte * 60, 0 )
+			                & """ text-anchor=""middle"" font-size=""11"" fill=""" & _tinta & """>"
+			                & FORMAT ( [@m] / 1000000, "$#,0.0", "es-CO" ) & "M</text> "
+			            -- Nombre del mes
+			            & "<text x=""" & ROUND ( 90 + _col + 37, 0 )
+			                & """ y=""118"" text-anchor=""middle"" font-size=""12"""
+			                & " font-weight=""600"" fill=""" & _tinta & """>"
+			                & _mes & "</text>",
+			        "",
+			        'DimDate'[Month], ASC
+			    ) & " "
+			    -- Días de la semana a la izquierda: el 1-1-2024 fue lunes
+			    & CONCATENATEX (
+			        _dias,
+			        VAR _corto = SUBSTITUTE ( FORMAT ( DATE ( 2024, 1, 1 ) + 'DimDate'[DayOfWeek], "ddd", "es-CO" ), ".", "" )
+			        RETURN
+			            "<text x=""80"" y=""" & ROUND ( 130 + 'DimDate'[DayOfWeek] * 60 + 36, 0 )
+			                & """ text-anchor=""end"" font-size=""12"" fill=""" & _gris & """>"
+			                & UPPER ( LEFT ( _corto, 1 ) ) & MID ( _corto, 2, 2 ) & "</text>",
+			        "",
+			        'DimDate'[DayOfWeek], ASC
+			    ) & " "
+			    -- Una celda por mes y día; la mejor, recuadrada
+			    & CONCATENATEX (
+			        _celdas,
+			        VAR _fecha = DATE ( 2000, 'DimDate'[Month], 1 )
+			        VAR _dia = FORMAT ( DATE ( 2024, 1, 1 ) + 'DimDate'[DayOfWeek], "dddd", "es-CO" )
+			        RETURN
+			            "<rect x=""" & ROUND ( 90 + ( 'DimDate'[Month] - 1 ) * 74 + 3, 0 )
+			                & """ y=""" & ROUND ( 130 + 'DimDate'[DayOfWeek] * 60 + 3, 0 )
+			                & """ width=""68"" height=""54"" rx=""5"" fill=""" & _azul
+			                -- Opacidad con punto decimal: el SVG no acepta coma
+			                & """ fill-opacity=""" & FORMAT ( 0.06 + 0.94 * DIVIDE ( [@v], _max ), "0.00", "en-US" )
+			                & """ stroke=""" & IF ( [@v] = _max, _naranja, "none" )
+			                & """ stroke-width=""3"">"
+			                & "<title>" & FORMAT ( _fecha, "MMMM", "es-CO" ) & ", " & _dia & ": "
+			                & FORMAT ( [@v], "$#,0", "es-CO" ) & "</title></rect>",
+			        "",
+			        'DimDate'[Month], ASC,
+			        'DimDate'[DayOfWeek], ASC
+			    ) & " "
+			    & "</svg> "
+			    & "</div>"
+		lineageTag: 1e7f3cdc-917f-4cc1-8eed-4e5197f7027f
 
 	/// Closing page of a delivered PBIP (html-studio gallery: thank-you).
 	measure 'HTML Thank You' =

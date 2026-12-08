@@ -190,41 +190,221 @@ table Metric
 
 	/// The top three brands on a podium with their sales and change against the prior year, and the chasers from 4th to 10th as bars. By CSalcedoDataBI.
 	measure 'HTML Podium Brand' =
+			-- Colours
+			VAR _blue = "#1F3A5F"
+			VAR _mid = "#2D6A9F"
+			VAR _light = "#6F93BE"
+			VAR _barBlue = "#9FB7D4"
+			VAR _green = "#1E7A45"
+			VAR _red = "#B42318"
+			VAR _grey = "#64748B"
+			VAR _ink = "#334155"
+			VAR _white = "#FFFFFF"
+			-- Data: sales, prior year and HTML-safe name per brand, ranked by sales
 			VAR _b =
 			    FILTER (
-			        ADDCOLUMNS ( VALUES ( 'DimProduct'[Brand] ), "@v", [Total Sales], "@p", [Sales PY], "@n", SUBSTITUTE ( SUBSTITUTE ( 'DimProduct'[Brand] & "", "&", "&amp;" ), "<", "&lt;" ) ),
+			        ADDCOLUMNS (
+			            VALUES ( 'DimProduct'[Brand] ),
+			            "@v", [Total Sales],
+			            "@p", [Sales PY],
+			            "@n", SUBSTITUTE ( SUBSTITUTE ( 'DimProduct'[Brand] & "", "&", "&amp;" ), "<", "&lt;" )
+			        ),
 			        [@v] > 0
 			    )
 			VAR _r = ADDCOLUMNS ( _b, "@i", RANKX ( _b, [@v], , DESC ) )
 			VAR _lead = MAXX ( _r, [@v] )
 			VAR _total = SUMX ( _r, [@v] )
 			RETURN
-			    "<div style=""font-family:'Segoe UI',sans-serif;color:#334155;width:100%;height:100%;display:flex;flex-direction:column""> "
-			        & "<div style=""font-size:15px;font-weight:600;color:#1F3A5F;margin:2px 0 2px 4px"">Brand podium · sales leaders and chasers</div> "
-			        & "<div style=""font-size:11px;color:#64748B;margin:0 0 6px 4px"">The top three take " & FORMAT ( DIVIDE ( SUMX ( FILTER ( _r, [@i] <= 3 ), [@v] ), _total ), "0%", "en-US" ) & " of sales · change vs the prior year under each name</div> "
-			        & "<svg viewBox=""0 0 1000 560"" preserveAspectRatio=""xMidYMid meet"" style=""flex:1;width:100%""> "
-			        & CONCATENATEX (
-			            FILTER ( _r, [@i] <= 3 ),
-			            "<rect x=""" & SWITCH ( [@i], 1, 190, 2, 20, 360 ) & """ y=""" & SWITCH ( [@i], 1, 160, 2, 220, 260 ) & """ width=""160"" height=""" & SWITCH ( [@i], 1, 340, 2, 280, 240 ) & """ rx=""8"" fill=""" & SWITCH ( [@i], 1, "#1F3A5F", 2, "#2D6A9F", "#6F93BE" ) & """/> "
-			                & "<text x=""" & SWITCH ( [@i], 1, 270, 2, 100, 440 ) & """ y=""" & SWITCH ( [@i], 1, 230, 2, 290, 330 ) & """ text-anchor=""middle"" font-size=""44"" font-weight=""700"" fill=""#FFFFFF"">" & [@i] & "</text> "
-			                & "<text x=""" & SWITCH ( [@i], 1, 270, 2, 100, 440 ) & """ y=""" & SWITCH ( [@i], 1, 106, 2, 166, 206 ) & """ text-anchor=""middle"" font-size=""16"" font-weight=""700"" fill=""#1F3A5F"">" & LEFT ( [@n], 18 ) & "</text> "
-			                & "<text x=""" & SWITCH ( [@i], 1, 270, 2, 100, 440 ) & """ y=""" & SWITCH ( [@i], 1, 128, 2, 188, 228 ) & """ text-anchor=""middle"" font-size=""14"" fill=""#334155"">" & FORMAT ( [@v] / 1000000, "$#,0.0", "en-US" ) & "M</text> "
-			                & "<text x=""" & SWITCH ( [@i], 1, 270, 2, 100, 440 ) & """ y=""" & SWITCH ( [@i], 1, 148, 2, 208, 248 ) & """ text-anchor=""middle"" font-size=""12"" font-weight=""600"" fill=""" & IF ( [@v] >= [@p], "#1E7A45", "#B42318" ) & """>" & IF ( ISBLANK ( [@p] ), "new", FORMAT ( DIVIDE ( [@v] - [@p], [@p] ), "▲ 0.0%;▼ 0.0%", "en-US" ) ) & "</text>",
-			            "",
-			            [@i], ASC
-			        ) & " "
-			        & "<text x=""560"" y=""40"" font-size=""12"" font-weight=""600"" fill=""#64748B"">CHASERS · 4th to 10th</text> "
-			        & CONCATENATEX (
-			            FILTER ( _r, [@i] > 3 && [@i] <= 10 ),
-			            "<text x=""560"" y=""" & ROUND ( 84 + ( [@i] - 4 ) * 66, 0 ) & """ font-size=""13"" font-weight=""600"" fill=""#334155"">" & [@i] & " · " & LEFT ( [@n], 22 ) & "</text> "
-			                & "<rect x=""560"" y=""" & ROUND ( 94 + ( [@i] - 4 ) * 66, 0 ) & """ width=""" & ROUND ( MAX ( 4, DIVIDE ( [@v], _lead ) * 330 ), 0 ) & """ height=""14"" rx=""3"" fill=""#9FB7D4""><title>" & [@n] & ": " & FORMAT ( [@v], "$#,0", "en-US" ) & "</title></rect> "
-			                & "<text x=""" & ROUND ( 568 + DIVIDE ( [@v], _lead ) * 330, 0 ) & """ y=""" & ROUND ( 106 + ( [@i] - 4 ) * 66, 0 ) & """ font-size=""12"" fill=""#334155"">" & FORMAT ( [@v] / 1000000, "$#,0.0", "en-US" ) & "M · " & IF ( ISBLANK ( [@p] ), "new", FORMAT ( DIVIDE ( [@v] - [@p], [@p] ), "+0%;-0%", "en-US" ) ) & "</text>",
-			            "",
-			            [@i], ASC
-			        ) & " "
-			        & "</svg> "
-			        & "</div>"
+			    -- Header: title and the top three's share
+			    "<div style=""font-family:'Segoe UI',sans-serif;color:" & _ink
+			        & ";width:100%;height:100%;display:flex;flex-direction:column""> "
+			    & "<div style=""font-size:15px;font-weight:600;color:" & _blue
+			        & ";margin:2px 0 2px 4px"">Brand podium · sales leaders and chasers</div> "
+			    & "<div style=""font-size:11px;color:" & _grey & ";margin:0 0 6px 4px"">"
+			        & "The top three take "
+			        & FORMAT ( DIVIDE ( SUMX ( FILTER ( _r, [@i] <= 3 ), [@v] ), _total ), "0%", "en-US" )
+			        & " of sales · change vs the prior year under each name</div> "
+			    & "<svg viewBox=""0 0 1000 560"" preserveAspectRatio=""xMidYMid meet"""
+			        & " style=""flex:1;width:100%""> "
+			    -- The podium: one step, its place, name, sales and change per top-three brand
+			    & CONCATENATEX (
+			        FILTER ( _r, [@i] <= 3 ),
+			        VAR _cx = SWITCH ( [@i], 1, 270, 2, 100, 440 )
+			        VAR _chg =
+			            IF (
+			                ISBLANK ( [@p] ),
+			                "new",
+			                FORMAT ( DIVIDE ( [@v] - [@p], [@p] ), "▲ 0.0%;▼ 0.0%", "en-US" )
+			            )
+			        RETURN
+			            -- Step: 1st in the middle and tallest
+			            "<rect x=""" & SWITCH ( [@i], 1, 190, 2, 20, 360 )
+			                & """ y=""" & SWITCH ( [@i], 1, 160, 2, 220, 260 )
+			                & """ width=""160"" height=""" & SWITCH ( [@i], 1, 340, 2, 280, 240 )
+			                & """ rx=""8"" fill=""" & SWITCH ( [@i], 1, _blue, 2, _mid, _light ) & """/> "
+			            -- Place number on the step
+			            & "<text x=""" & _cx & """ y=""" & SWITCH ( [@i], 1, 230, 2, 290, 330 )
+			                & """ text-anchor=""middle"" font-size=""44"" font-weight=""700"""
+			                & " fill=""" & _white & """>" & [@i] & "</text> "
+			            -- Brand name
+			            & "<text x=""" & _cx & """ y=""" & SWITCH ( [@i], 1, 106, 2, 166, 206 )
+			                & """ text-anchor=""middle"" font-size=""16"" font-weight=""700"""
+			                & " fill=""" & _blue & """>" & LEFT ( [@n], 18 ) & "</text> "
+			            -- Sales
+			            & "<text x=""" & _cx & """ y=""" & SWITCH ( [@i], 1, 128, 2, 188, 228 )
+			                & """ text-anchor=""middle"" font-size=""14"" fill=""" & _ink & """>"
+			                & FORMAT ( [@v] / 1000000, "$#,0.0", "en-US" ) & "M</text> "
+			            -- Change vs the prior year: green up, red down
+			            & "<text x=""" & _cx & """ y=""" & SWITCH ( [@i], 1, 148, 2, 208, 248 )
+			                & """ text-anchor=""middle"" font-size=""12"" font-weight=""600"""
+			                & " fill=""" & IF ( [@v] >= [@p], _green, _red ) & """>"
+			                & _chg & "</text>",
+			        "",
+			        [@i], ASC
+			    ) & " "
+			    -- The chasers, 4th to 10th: a bar against the leader
+			    & "<text x=""560"" y=""40"" font-size=""12"" font-weight=""600"""
+			        & " fill=""" & _grey & """>CHASERS · 4th to 10th</text> "
+			    & CONCATENATEX (
+			        FILTER ( _r, [@i] > 3 && [@i] <= 10 ),
+			        VAR _row = [@i] - 4
+			        VAR _share = DIVIDE ( [@v], _lead )
+			        VAR _chg =
+			            IF (
+			                ISBLANK ( [@p] ),
+			                "new",
+			                FORMAT ( DIVIDE ( [@v] - [@p], [@p] ), "+0%;-0%", "en-US" )
+			            )
+			        RETURN
+			            -- Place and name
+			            "<text x=""560"" y=""" & ROUND ( 84 + _row * 66, 0 )
+			                & """ font-size=""13"" font-weight=""600"" fill=""" & _ink & """>"
+			                & [@i] & " · " & LEFT ( [@n], 22 ) & "</text> "
+			            -- Bar: its width is the share of the leader's sales
+			            & "<rect x=""560"" y=""" & ROUND ( 94 + _row * 66, 0 )
+			                & """ width=""" & ROUND ( MAX ( 4, _share * 330 ), 0 )
+			                & """ height=""14"" rx=""3"" fill=""" & _barBlue & """>"
+			                & "<title>" & [@n] & ": " & FORMAT ( [@v], "$#,0", "en-US" ) & "</title></rect> "
+			            -- Sales and change after the bar
+			            & "<text x=""" & ROUND ( 568 + _share * 330, 0 )
+			                & """ y=""" & ROUND ( 106 + _row * 66, 0 )
+			                & """ font-size=""12"" fill=""" & _ink & """>"
+			                & FORMAT ( [@v] / 1000000, "$#,0.0", "en-US" ) & "M · " & _chg & "</text>",
+			        "",
+			        [@i], ASC
+			    ) & " "
+			    & "</svg> "
+			    & "</div>"
 		lineageTag: 5e1c0a00-0000-4000-8000-000000000014
+
+	/// Spanish version of 'HTML Podium Brand' for the «Español» page: same podium, Spanish labels and es-CO number formats. By CSalcedoDataBI.
+	measure 'HTML Podium Brand ES' =
+			-- Colores
+			VAR _azul = "#1F3A5F"
+			VAR _azulMedio = "#2D6A9F"
+			VAR _azulClaro = "#6F93BE"
+			VAR _azulBarra = "#9FB7D4"
+			VAR _verde = "#1E7A45"
+			VAR _rojo = "#B42318"
+			VAR _gris = "#64748B"
+			VAR _tinta = "#334155"
+			VAR _blanco = "#FFFFFF"
+			-- Datos: ventas, año anterior y nombre seguro para HTML por marca, con su puesto
+			VAR _b =
+			    FILTER (
+			        ADDCOLUMNS (
+			            VALUES ( 'DimProduct'[Brand] ),
+			            "@v", [Total Sales],
+			            "@p", [Sales PY],
+			            "@n", SUBSTITUTE ( SUBSTITUTE ( 'DimProduct'[Brand] & "", "&", "&amp;" ), "<", "&lt;" )
+			        ),
+			        [@v] > 0
+			    )
+			VAR _r = ADDCOLUMNS ( _b, "@i", RANKX ( _b, [@v], , DESC ) )
+			VAR _lider = MAXX ( _r, [@v] )
+			VAR _total = SUMX ( _r, [@v] )
+			RETURN
+			    -- Cabecera: título y la parte de las tres primeras
+			    "<div style=""font-family:'Segoe UI',sans-serif;color:" & _tinta
+			        & ";width:100%;height:100%;display:flex;flex-direction:column""> "
+			    & "<div style=""font-size:15px;font-weight:600;color:" & _azul
+			        & ";margin:2px 0 2px 4px"">Podio de marcas · las que lideran y las que persiguen</div> "
+			    & "<div style=""font-size:11px;color:" & _gris & ";margin:0 0 6px 4px"">"
+			        & "Las tres primeras se llevan el "
+			        & FORMAT ( DIVIDE ( SUMX ( FILTER ( _r, [@i] <= 3 ), [@v] ), _total ), "0%", "es-CO" )
+			        & " de las ventas · bajo cada nombre, el cambio frente al año anterior</div> "
+			    & "<svg viewBox=""0 0 1000 560"" preserveAspectRatio=""xMidYMid meet"""
+			        & " style=""flex:1;width:100%""> "
+			    -- El podio: escalón, puesto, nombre, ventas y cambio de cada una de las tres primeras
+			    & CONCATENATEX (
+			        FILTER ( _r, [@i] <= 3 ),
+			        VAR _cx = SWITCH ( [@i], 1, 270, 2, 100, 440 )
+			        VAR _cambio =
+			            IF (
+			                ISBLANK ( [@p] ),
+			                "nueva",
+			                FORMAT ( DIVIDE ( [@v] - [@p], [@p] ), "▲ 0.0%;▼ 0.0%", "es-CO" )
+			            )
+			        RETURN
+			            -- Escalón: el 1.º en el centro y el más alto
+			            "<rect x=""" & SWITCH ( [@i], 1, 190, 2, 20, 360 )
+			                & """ y=""" & SWITCH ( [@i], 1, 160, 2, 220, 260 )
+			                & """ width=""160"" height=""" & SWITCH ( [@i], 1, 340, 2, 280, 240 )
+			                & """ rx=""8"" fill=""" & SWITCH ( [@i], 1, _azul, 2, _azulMedio, _azulClaro ) & """/> "
+			            -- Puesto sobre el escalón
+			            & "<text x=""" & _cx & """ y=""" & SWITCH ( [@i], 1, 230, 2, 290, 330 )
+			                & """ text-anchor=""middle"" font-size=""44"" font-weight=""700"""
+			                & " fill=""" & _blanco & """>" & [@i] & "</text> "
+			            -- Nombre de la marca
+			            & "<text x=""" & _cx & """ y=""" & SWITCH ( [@i], 1, 106, 2, 166, 206 )
+			                & """ text-anchor=""middle"" font-size=""16"" font-weight=""700"""
+			                & " fill=""" & _azul & """>" & LEFT ( [@n], 18 ) & "</text> "
+			            -- Ventas
+			            & "<text x=""" & _cx & """ y=""" & SWITCH ( [@i], 1, 128, 2, 188, 228 )
+			                & """ text-anchor=""middle"" font-size=""14"" fill=""" & _tinta & """>"
+			                & FORMAT ( [@v] / 1000000, "$#,0.0", "es-CO" ) & "M</text> "
+			            -- Cambio frente al año anterior: verde si sube, rojo si baja
+			            & "<text x=""" & _cx & """ y=""" & SWITCH ( [@i], 1, 148, 2, 208, 248 )
+			                & """ text-anchor=""middle"" font-size=""12"" font-weight=""600"""
+			                & " fill=""" & IF ( [@v] >= [@p], _verde, _rojo ) & """>"
+			                & _cambio & "</text>",
+			        "",
+			        [@i], ASC
+			    ) & " "
+			    -- Las perseguidoras, del 4.º al 10.º: una barra frente a la líder
+			    & "<text x=""560"" y=""40"" font-size=""12"" font-weight=""600"""
+			        & " fill=""" & _gris & """>PERSEGUIDORAS · del 4.º al 10.º</text> "
+			    & CONCATENATEX (
+			        FILTER ( _r, [@i] > 3 && [@i] <= 10 ),
+			        VAR _fila = [@i] - 4
+			        VAR _parte = DIVIDE ( [@v], _lider )
+			        VAR _cambio =
+			            IF (
+			                ISBLANK ( [@p] ),
+			                "nueva",
+			                FORMAT ( DIVIDE ( [@v] - [@p], [@p] ), "+0%;-0%", "es-CO" )
+			            )
+			        RETURN
+			            -- Puesto y nombre
+			            "<text x=""560"" y=""" & ROUND ( 84 + _fila * 66, 0 )
+			                & """ font-size=""13"" font-weight=""600"" fill=""" & _tinta & """>"
+			                & [@i] & " · " & LEFT ( [@n], 22 ) & "</text> "
+			            -- Barra: su ancho es la parte de las ventas de la líder
+			            & "<rect x=""560"" y=""" & ROUND ( 94 + _fila * 66, 0 )
+			                & """ width=""" & ROUND ( MAX ( 4, _parte * 330 ), 0 )
+			                & """ height=""14"" rx=""3"" fill=""" & _azulBarra & """>"
+			                & "<title>" & [@n] & ": " & FORMAT ( [@v], "$#,0", "es-CO" ) & "</title></rect> "
+			            -- Ventas y cambio después de la barra
+			            & "<text x=""" & ROUND ( 568 + _parte * 330, 0 )
+			                & """ y=""" & ROUND ( 106 + _fila * 66, 0 )
+			                & """ font-size=""12"" fill=""" & _tinta & """>"
+			                & FORMAT ( [@v] / 1000000, "$#,0.0", "es-CO" ) & "M · " & _cambio & "</text>",
+			        "",
+			        [@i], ASC
+			    ) & " "
+			    & "</svg> "
+			    & "</div>"
+		lineageTag: f4162c45-4999-46d7-a1a7-ecfffb78338c
 
 	/// Closing page of a delivered PBIP (html-studio gallery: thank-you).
 	measure 'HTML Thank You' =

@@ -115,6 +115,22 @@ table DimProduct
 
 		annotation SummarizationSetBy = Automatic
 
+	/// Category name in Spanish, for the «Español» page of the narrative (HTML Insight Narrative ES).
+	column Categoria =
+			SWITCH (
+			    DimProduct[CategoryName],
+			    "Electronics", "Electrónica",
+			    "Home Appliances", "Electrodomésticos",
+			    "Video Games and Toys", "Videojuegos y juguetes",
+			    "Music, Movies and Media", "Música, cine y medios",
+			    DimProduct[CategoryName]
+			)
+		dataType: string
+		lineageTag: 943a6eb3-902f-43f3-977c-c2913747befa
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
 	partition DimProduct = m
 		mode: import
 		source =
