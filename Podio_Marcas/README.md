@@ -10,18 +10,21 @@ Ficha y vista previa: <https://csalcedodatabi.com/recursos/galeria-html/podio-ma
 
 ## Abre y pinta
 
-El informe usa **Contoso-Retail** (2023–2024), el modelo maestro de la galería, con los datos de [SampleDataSets](https://github.com/CSalcedoDataBI/SampleDataSets) (MIT) leídos por internet. Descomprimes, abres `pbip/Podio_Marcas.pbip` en Power BI Desktop, pulsas **Actualizar** la primera vez y el visual está en la página **«Podio de marcas»**, filtrada al año 2024.
+El informe usa **Contoso-Retail** (2023–2024), el modelo maestro de la galería, con los datos de [SampleDataSets](https://github.com/CSalcedoDataBI/SampleDataSets) (MIT) leídos por internet. Descomprimes, abres `pbip/Podio_Marcas.pbip` en Power BI Desktop, pulsas **Actualizar** la primera vez y el visual está en dos páginas, filtradas al año 2024: **«Español»**, con las etiquetas y los números en español, y **«English»**, el mismo visual en inglés.
 
 ```
 Podio_Marcas/
-├── pbip/          el informe + su modelo, en texto
-├── podio-marcas.dax      la medida HTML, para copiar
-└── Podio_Marcas.zip      todo lo anterior
+├── pbip/                      el informe + su modelo, en texto
+├── podio-marcas.dax           qué archivo usar
+├── html-podium-brand-es.dax   la medida HTML completa, en español
+├── html-podium-brand-en.dax   la misma medida, en inglés
+├── social/                    las imágenes de los posts
+└── Podio_Marcas.zip           el PBIP y las medidas
 ```
 
 ## Cómo lo conecto a MIS datos
 
-1. Copia la medida `HTML Podium Brand` de `podio-marcas.dax`.
+1. Copia la medida HTML en el idioma que quieras: `html-podium-brand-es.dax` o `html-podium-brand-en.dax`. Los colores están al principio, en variables, por si quieres cambiarlos.
 2. Cambia `'DimProduct'[Brand]` por tu columna de marca, y `[Total Sales]` y `[Sales PY]` por tus medidas de ventas y de ventas del año anterior.
 3. Ponla en un visual **HTML Content** y filtra un año en la página.
 

@@ -190,15 +190,32 @@ table Metric
 
 	/// The year in three sentences written from the model: total and change, the leading brand and its share, the category that grew most and the one that fell most, and the margin. By CSalcedoDataBI.
 	measure 'HTML Insight Narrative' =
+			-- Colours
+			VAR _teal = "#3FB8A6"
+			VAR _blue = "#1F3A5F"
+			VAR _green = "#1E7A45"
+			VAR _red = "#B42318"
+			VAR _ink = "#334155"
+			VAR _muted = "#94A3B8"
+			-- Data: the year, its sales and change
 			VAR _year = SELECTEDVALUE ( 'DimDate'[Year] )
 			VAR _cy = [Total Sales]
 			VAR _py = [Sales PY]
 			VAR _chg = DIVIDE ( _cy - _py, _py )
+			-- The leading brand
 			VAR _brands = FILTER ( ADDCOLUMNS ( VALUES ( 'DimProduct'[Brand] ), "@v", [Total Sales] ), [@v] > 0 )
 			VAR _topB = TOPN ( 1, _brands, [@v], DESC )
 			VAR _topName = MAXX ( _topB, 'DimProduct'[Brand] & "" )
 			VAR _topV = MAXX ( _topB, [@v] )
-			VAR _cats = FILTER ( ADDCOLUMNS ( VALUES ( 'DimProduct'[CategoryName] ), "@g", DIVIDE ( [Total Sales] - [Sales PY], [Sales PY] ) ), NOT ISBLANK ( [@g] ) )
+			-- The category that grew most and the one that grew least
+			VAR _cats =
+			    FILTER (
+			        ADDCOLUMNS (
+			            VALUES ( 'DimProduct'[CategoryName] ),
+			            "@g", DIVIDE ( [Total Sales] - [Sales PY], [Sales PY] )
+			        ),
+			        NOT ISBLANK ( [@g] )
+			    )
 			VAR _best = TOPN ( 1, _cats, [@g], DESC )
 			VAR _worst = TOPN ( 1, _cats, [@g], ASC )
 			VAR _bestName = MAXX ( _best, 'DimProduct'[CategoryName] & "" )
@@ -208,17 +225,128 @@ table Metric
 			VAR _mPct = [Margin %]
 			VAR _esc = SUBSTITUTE ( SUBSTITUTE ( _topName, "&", "&amp;" ), "<", "&lt;" )
 			RETURN
-			    "<style>.hs-story p{border-left:3px solid transparent;padding-left:6px;transition:border-color .15s}.hs-story p:hover{border-left-color:#3FB8A6}</style><div class='hs-story' style=""font-family:'Segoe UI',sans-serif;color:#334155;width:100%;height:100%;padding:8px 14px;box-sizing:border-box""> "
-			        & "<div class='subtitle' style=""font-size:12px;font-weight:600;color:#3FB8A6;letter-spacing:1px"">THE YEAR IN THREE SENTENCES" & IF ( ISBLANK ( _year ), "", " · " & _year ) & "</div> "
-			        & "<div class='title' style=""font-size:30px;font-weight:700;color:#1F3A5F;margin:10px 0 18px 0;line-height:1.15"">Sales " & IF ( _chg >= 0, "grew", "fell" ) & " " & FORMAT ( ABS ( _chg ), "0.0%", "en-US" ) & " to " & FORMAT ( _cy / 1000000, "$#,0.0", "en-US" ) & "M</div> "
-			        & "<div class='insight' style=""font-size:17px;line-height:1.55""> "
-			        & "<p style=""margin:0 0 12px 0"" title='" & _esc & " · share of the total " & FORMAT ( DIVIDE ( _topV, _cy ), "0.0%", "en-US" ) & " · rank 1 of " & COUNTROWS ( _brands ) & " brands" & "'><b style=""color:#1F3A5F"">" & _esc & "</b> led the brands with " & FORMAT ( _topV / 1000000, "$#,0.0", "en-US" ) & "M, " & FORMAT ( DIVIDE ( _topV, _cy ), "0%", "en-US" ) & " of the total.</p> "
-			        & "<p style=""margin:0 0 12px 0"" title='Best: " & _bestName & " " & FORMAT ( _bestG, "+0.0%;-0.0%", "en-US" ) & " · worst: " & _worstName & " " & FORMAT ( _worstG, "+0.0%;-0.0%", "en-US" ) & " · gap between them " & FORMAT ( _bestG - _worstG, "0.0", "en-US" ) & " pp'><b style=""color:#1E7A45"">" & SUBSTITUTE ( _bestName, "&", "&amp;" ) & "</b> grew the most (" & FORMAT ( _bestG, "+0.0%;-0.0%", "en-US" ) & "), while <b style=""color:#B42318"">" & SUBSTITUTE ( _worstName, "&", "&amp;" ) & "</b> " & IF ( _worstG < 0, "fell the most", "grew the least" ) & " (" & FORMAT ( _worstG, "+0.0%;-0.0%", "en-US" ) & ").</p> "
-			        & "<p style=""margin:0"">The margin was <b style=""color:#1F3A5F"">" & FORMAT ( _mPct, "0.0%", "en-US" ) & "</b> of sales, against " & FORMAT ( _py / 1000000, "$#,0.0", "en-US" ) & "M of sales the year before.</p> "
-			        & "</div> "
-			        & "<div style=""font-size:11px;color:#94A3B8;margin-top:18px"">Written from the model on each refresh: the sentences change with the Year slicer.</div> "
-			        & "</div>"
+			    -- A line on the left of the sentence under the pointer
+			    "<style>.hs-story p{border-left:3px solid transparent;padding-left:6px;"
+			        & "transition:border-color .15s}.hs-story p:hover{border-left-color:" & _teal & "}</style>"
+			    & "<div class='hs-story' style=""font-family:'Segoe UI',sans-serif;color:" & _ink
+			        & ";width:100%;height:100%;padding:8px 14px;box-sizing:border-box""> "
+			    -- Kicker and headline: total sales and change
+			    & "<div class='subtitle' style=""font-size:12px;font-weight:600;color:" & _teal
+			        & ";letter-spacing:1px"">THE YEAR IN THREE SENTENCES"
+			        & IF ( ISBLANK ( _year ), "", " · " & _year ) & "</div> "
+			    & "<div class='title' style=""font-size:30px;font-weight:700;color:" & _blue
+			        & ";margin:10px 0 18px 0;line-height:1.15"">Sales "
+			        & IF ( _chg >= 0, "grew", "fell" ) & " " & FORMAT ( ABS ( _chg ), "0.0%", "en-US" )
+			        & " to " & FORMAT ( _cy / 1000000, "$#,0.0", "en-US" ) & "M</div> "
+			    & "<div class='insight' style=""font-size:17px;line-height:1.55""> "
+			    -- Sentence 1: the leading brand and its share
+			    & "<p style=""margin:0 0 12px 0"" title='" & _esc
+			        & " · share of the total " & FORMAT ( DIVIDE ( _topV, _cy ), "0.0%", "en-US" )
+			        & " · rank 1 of " & COUNTROWS ( _brands ) & " brands" & "'>"
+			        & "<b style=""color:" & _blue & """>" & _esc & "</b> led the brands with "
+			        & FORMAT ( _topV / 1000000, "$#,0.0", "en-US" ) & "M, "
+			        & FORMAT ( DIVIDE ( _topV, _cy ), "0%", "en-US" ) & " of the total.</p> "
+			    -- Sentence 2: best and worst category
+			    & "<p style=""margin:0 0 12px 0"" title='Best: " & _bestName & " "
+			        & FORMAT ( _bestG, "+0.0%;-0.0%", "en-US" )
+			        & " · worst: " & _worstName & " " & FORMAT ( _worstG, "+0.0%;-0.0%", "en-US" )
+			        & " · gap between them " & FORMAT ( _bestG - _worstG, "0.0", "en-US" ) & " pp'>"
+			        & "<b style=""color:" & _green & """>" & SUBSTITUTE ( _bestName, "&", "&amp;" ) & "</b>"
+			        & " grew the most (" & FORMAT ( _bestG, "+0.0%;-0.0%", "en-US" ) & "), while "
+			        & "<b style=""color:" & _red & """>" & SUBSTITUTE ( _worstName, "&", "&amp;" ) & "</b> "
+			        & IF ( _worstG < 0, "fell the most", "grew the least" )
+			        & " (" & FORMAT ( _worstG, "+0.0%;-0.0%", "en-US" ) & ").</p> "
+			    -- Sentence 3: margin and last year's sales
+			    & "<p style=""margin:0"">The margin was <b style=""color:" & _blue & """>"
+			        & FORMAT ( _mPct, "0.0%", "en-US" ) & "</b> of sales, against "
+			        & FORMAT ( _py / 1000000, "$#,0.0", "en-US" ) & "M of sales the year before.</p> "
+			    & "</div> "
+			    -- Footnote
+			    & "<div style=""font-size:11px;color:" & _muted & ";margin-top:18px"">"
+			        & "Written from the model on each refresh: the sentences change with the Year slicer.</div> "
+			    & "</div>"
 		lineageTag: 5e1c0a00-0000-4000-8000-000000000018
+
+	/// Spanish version of 'HTML Insight Narrative' for the «Español» page: the same three sentences written in Spanish, category names from DimProduct[Categoria] and es-CO number formats. By CSalcedoDataBI.
+	measure 'HTML Insight Narrative ES' =
+			-- Colores
+			VAR _turquesa = "#3FB8A6"
+			VAR _azul = "#1F3A5F"
+			VAR _verde = "#1E7A45"
+			VAR _rojo = "#B42318"
+			VAR _tinta = "#334155"
+			VAR _suave = "#94A3B8"
+			-- Datos: el año, sus ventas y el cambio
+			VAR _anio = SELECTEDVALUE ( 'DimDate'[Year] )
+			VAR _actual = [Total Sales]
+			VAR _anterior = [Sales PY]
+			VAR _cambio = DIVIDE ( _actual - _anterior, _anterior )
+			-- La marca líder
+			VAR _marcas = FILTER ( ADDCOLUMNS ( VALUES ( 'DimProduct'[Brand] ), "@v", [Total Sales] ), [@v] > 0 )
+			VAR _top = TOPN ( 1, _marcas, [@v], DESC )
+			VAR _lider = MAXX ( _top, 'DimProduct'[Brand] & "" )
+			VAR _liderV = MAXX ( _top, [@v] )
+			-- La categoría que más creció y la que menos, con su nombre en español
+			VAR _cats =
+			    FILTER (
+			        ADDCOLUMNS (
+			            VALUES ( 'DimProduct'[Categoria] ),
+			            "@g", DIVIDE ( [Total Sales] - [Sales PY], [Sales PY] )
+			        ),
+			        NOT ISBLANK ( [@g] )
+			    )
+			VAR _mejor = TOPN ( 1, _cats, [@g], DESC )
+			VAR _peor = TOPN ( 1, _cats, [@g], ASC )
+			VAR _mejorNombre = SUBSTITUTE ( MAXX ( _mejor, 'DimProduct'[Categoria] & "" ), "&", "&amp;" )
+			VAR _mejorG = MAXX ( _mejor, [@g] )
+			VAR _peorNombre = SUBSTITUTE ( MAXX ( _peor, 'DimProduct'[Categoria] & "" ), "&", "&amp;" )
+			VAR _peorG = MAXX ( _peor, [@g] )
+			VAR _margen = [Margin %]
+			VAR _esc = SUBSTITUTE ( SUBSTITUTE ( _lider, "&", "&amp;" ), "<", "&lt;" )
+			RETURN
+			    -- Una raya a la izquierda de la frase bajo el puntero
+			    "<style>.hs-story p{border-left:3px solid transparent;padding-left:6px;"
+			        & "transition:border-color .15s}.hs-story p:hover{border-left-color:" & _turquesa & "}</style>"
+			    & "<div class='hs-story' style=""font-family:'Segoe UI',sans-serif;color:" & _tinta
+			        & ";width:100%;height:100%;padding:8px 14px;box-sizing:border-box""> "
+			    -- Antetítulo y titular: ventas del año y cambio
+			    & "<div class='subtitle' style=""font-size:12px;font-weight:600;color:" & _turquesa
+			        & ";letter-spacing:1px"">EL AÑO EN TRES FRASES"
+			        & IF ( ISBLANK ( _anio ), "", " · " & _anio ) & "</div> "
+			    & "<div class='title' style=""font-size:30px;font-weight:700;color:" & _azul
+			        & ";margin:10px 0 18px 0;line-height:1.15"">Las ventas "
+			        & IF ( _cambio >= 0, "crecieron", "cayeron" ) & " un "
+			        & FORMAT ( ABS ( _cambio ), "0.0%", "es-CO" )
+			        & ", hasta " & FORMAT ( _actual / 1000000, "$#,0.0", "es-CO" ) & "M</div> "
+			    & "<div class='insight' style=""font-size:17px;line-height:1.55""> "
+			    -- Frase 1: la marca líder y su parte
+			    & "<p style=""margin:0 0 12px 0"" title='" & _esc
+			        & " · parte del total " & FORMAT ( DIVIDE ( _liderV, _actual ), "0.0%", "es-CO" )
+			        & " · puesto 1 de " & COUNTROWS ( _marcas ) & " marcas'>"
+			        & "<b style=""color:" & _azul & """>" & _esc & "</b> lideró las marcas con "
+			        & FORMAT ( _liderV / 1000000, "$#,0.0", "es-CO" ) & "M, el "
+			        & FORMAT ( DIVIDE ( _liderV, _actual ), "0%", "es-CO" ) & " del total.</p> "
+			    -- Frase 2: la mejor y la peor categoría
+			    & "<p style=""margin:0 0 12px 0"" title='Mejor: " & _mejorNombre & " "
+			        & FORMAT ( _mejorG, "+0.0%;-0.0%", "es-CO" )
+			        & " · peor: " & _peorNombre & " " & FORMAT ( _peorG, "+0.0%;-0.0%", "es-CO" )
+			        & " · distancia entre las dos: " & FORMAT ( ( _mejorG - _peorG ) * 100, "0.0", "es-CO" ) & " pp'>"
+			        & "La categoría que más creció fue "
+			        & "<b style=""color:" & _verde & """>" & _mejorNombre & "</b>"
+			        & " (" & FORMAT ( _mejorG, "+0.0%;-0.0%", "es-CO" ) & "), y la que "
+			        & IF ( _peorG < 0, "más cayó", "menos creció" ) & ", "
+			        & "<b style=""color:" & _rojo & """>" & _peorNombre & "</b>"
+			        & " (" & FORMAT ( _peorG, "+0.0%;-0.0%", "es-CO" ) & ").</p> "
+			    -- Frase 3: el margen y las ventas del año anterior
+			    & "<p style=""margin:0"">El margen fue el <b style=""color:" & _azul & """>"
+			        & FORMAT ( _margen, "0.0%", "es-CO" ) & "</b> de las ventas, frente a "
+			        & FORMAT ( _anterior / 1000000, "$#,0.0", "es-CO" ) & "M de ventas el año anterior.</p> "
+			    & "</div> "
+			    -- Nota al pie
+			    & "<div style=""font-size:11px;color:" & _suave & ";margin-top:18px"">"
+			        & "Escrito desde el modelo en cada actualización: las frases cambian con el año filtrado.</div> "
+			    & "</div>"
+		lineageTag: b1d39d38-2111-44a8-a108-43d5293cf50f
 
 	/// Closing page of a delivered PBIP (html-studio gallery: thank-you).
 	measure 'HTML Thank You' =
