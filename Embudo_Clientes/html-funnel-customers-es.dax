@@ -1,0 +1,87 @@
+-- HTML Funnel Customers ES: el embudo de clientes en HTML, en español.
+-- Ponla en un visual HTML Content. Necesita la tabla 'Funnel Stage' (con la columna Etapa)
+-- y la medida [Funnel Customers] de embudo-clientes.dax. Gratis en csalcedodatabi.com
+
+'HTML Funnel Customers ES' =
+    -- Colores
+    VAR _azul = "#1F3A5F"
+    VAR _rojo = "#D64545"
+    VAR _rojoTexto = "#B42318"
+    VAR _gris = "#64748B"
+    VAR _tinta = "#334155"
+    VAR _blanco = "#FFFFFF"
+    -- Datos: clientes por etapa, parte del total y conversión de cada paso
+    VAR _st = ADDCOLUMNS ( ALL ( 'Funnel Stage' ), "@v", [Funnel Customers] + 0 )
+    VAR _first = MAXX ( FILTER ( _st, 'Funnel Stage'[StageOrder] = 1 ), [@v] )
+    VAR _steps =
+        ADDCOLUMNS (
+            _st,
+            "@prev", VAR o = 'Funnel Stage'[StageOrder] RETURN MAXX ( FILTER ( _st, 'Funnel Stage'[StageOrder] = o - 1 ), [@v] ),
+            "@name", 'Funnel Stage'[Etapa] & ""
+        )
+    VAR _conv = ADDCOLUMNS ( _steps, "@step", DIVIDE ( [@v], [@prev] ) )
+    VAR _worst = MINX ( FILTER ( _conv, NOT ISBLANK ( [@step] ) ), [@step] )
+    RETURN
+        -- Cabecera: título y la frase que resume
+        "<div style=""font-family:'Segoe UI',sans-serif;color:" & _tinta
+            & ";width:100%;height:100%;display:flex;flex-direction:column""> "
+        & "<div style=""font-size:15px;font-weight:600;color:" & _azul
+            & ";margin:2px 0 2px 4px"">Clientes por etapa del embudo</div> "
+        & "<div style=""font-size:11px;color:" & _gris & ";margin:0 0 6px 4px"">"
+            & "La última etapa conserva el "
+            & FORMAT ( DIVIDE ( MINX ( _st, [@v] ), _first ), "0.0%", "es-CO" )
+            & " del total · la mayor caída, en rojo ("
+            & FORMAT ( 1 - _worst, "0%", "es-CO" ) & " se pierde en un solo paso)</div> "
+        & "<svg viewBox=""0 0 1000 560"" preserveAspectRatio=""xMidYMid meet"""
+            & " style=""flex:1;width:100%""> "
+        -- Columnas
+        & "<text x=""20"" y=""22"" font-size=""11"" font-weight=""600"""
+            & " fill=""" & _gris & """>ETAPA</text> "
+        & "<text x=""830"" y=""22"" text-anchor=""end"" font-size=""11"""
+            & " font-weight=""600"" fill=""" & _gris & """>DEL TOTAL</text> "
+        & "<text x=""980"" y=""22"" text-anchor=""end"" font-size=""11"""
+            & " font-weight=""600"" fill=""" & _gris & """>PASO</text> "
+        -- Una barra y sus cuatro etiquetas por etapa
+        & CONCATENATEX (
+            _conv,
+            VAR _fila = 'Funnel Stage'[StageOrder] - 1
+            VAR _parte = DIVIDE ( [@v], _first )
+            VAR _esPeor = NOT ISBLANK ( [@step] ) && [@step] = _worst
+            VAR _x = ROUND ( 480 - _parte * 260, 0 )
+            VAR _ancho = ROUND ( MAX ( 4, _parte * 520 ), 0 )
+            VAR _yBarra = ROUND ( 40 + _fila * 102, 0 )
+            VAR _yNum = ROUND ( 84 + _fila * 102, 0 )
+            VAR _yTexto = ROUND ( 82 + _fila * 102, 0 )
+            VAR _color = IF ( _esPeor, _rojo, _azul )
+            -- Opacidad con punto decimal: el SVG no acepta coma
+            VAR _opacidad = FORMAT ( 1 - _fila * 0.12, "0.00", "en-US" )
+            VAR _n = FORMAT ( [@v], "#,0", "es-CO" )
+            RETURN
+                -- Barra centrada: su ancho es la parte del total
+                "<rect x=""" & _x & """ y=""" & _yBarra
+                    & """ width=""" & _ancho & """ height=""74"" rx=""6"""
+                    & " fill=""" & _color & """ fill-opacity=""" & _opacidad & """>"
+                    & "<title>" & [@name] & ": " & _n & " clientes</title></rect> "
+                -- Cifra sobre la barra
+                & "<text x=""480"" y=""" & _yNum & """ text-anchor=""middle"""
+                    & " font-size=""16"" font-weight=""700"" fill=""" & _blanco & """>"
+                    & _n & "</text> "
+                -- Nombre de la etapa
+                & "<text x=""20"" y=""" & _yTexto & """ font-size=""14"""
+                    & " font-weight=""600"" fill=""" & _tinta & """>"
+                    & [@name] & "</text> "
+                -- Parte del total
+                & "<text x=""830"" y=""" & _yTexto & """ text-anchor=""end"""
+                    & " font-size=""14"" fill=""" & _tinta & """>"
+                    & FORMAT ( _parte, "0.0%", "es-CO" ) & "</text> "
+                -- Conversión del paso; la peor, en rojo
+                & "<text x=""980"" y=""" & _yTexto & """ text-anchor=""end"""
+                    & " font-size=""14"" font-weight=""600"""
+                    & " fill=""" & IF ( _esPeor, _rojoTexto, _gris ) & """>"
+                    & IF ( ISBLANK ( [@step] ), "–", FORMAT ( [@step], "0.0%", "es-CO" ) )
+                    & "</text>",
+            "",
+            'Funnel Stage'[StageOrder], ASC
+        ) & " "
+        & "</svg> "
+        & "</div>"

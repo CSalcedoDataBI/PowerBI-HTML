@@ -22,9 +22,11 @@ inglés.
 ```
 Embudo_Clientes/
 ├── pbip/                  el informe + su modelo, en texto
-├── embudo-clientes.dax    la tabla de etapas y las medidas, para copiar
-├── social/                las imágenes del post (gráfico en español, la medida y gráfico en inglés)
-└── Embudo_Clientes.zip    el PBIP y la medida
+├── embudo-clientes.dax              la tabla de etapas y la medida que cuenta, para copiar
+├── html-funnel-customers-es.dax    la medida HTML completa, en español
+├── html-funnel-customers-en.dax    la misma medida, en inglés
+├── social/                         las imágenes de los posts
+└── Embudo_Clientes.zip             el PBIP y las medidas
 ```
 
 ## Cómo lo conecto a MIS datos
@@ -34,9 +36,9 @@ Embudo_Clientes/
 2. Copia la medida `Funnel Customers` y cambia tres nombres por los tuyos: la tabla de clientes
    (`DimCustomer`), el recuento de compradores (`[Distinct Customers]`) y la clave de pedido
    (`FactSales[OrderKey]`).
-3. Copia `HTML Funnel Customers ES` (en español) o `HTML Funnel Customers` (en inglés) tal cual y
-   ponla en un visual **HTML Content**. La versión en español lee las etiquetas de la columna
-   `Etapa`; la inglesa, de `Stage`. Nada más.
+3. Copia la medida HTML tal cual y ponla en un visual **HTML Content**: `html-funnel-customers-es.dax`
+   (lee las etiquetas de la columna `Etapa`) o `html-funnel-customers-en.dax` (de `Stage`). Los
+   colores están al principio, en variables, por si quieres cambiarlos. Nada más.
 
 El visual responde a los filtros de la página: filtra un año, un canal o una tienda y el embudo
 se recalcula.

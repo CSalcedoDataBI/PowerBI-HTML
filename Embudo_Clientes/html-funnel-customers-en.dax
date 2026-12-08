@@ -1,0 +1,86 @@
+-- HTML Funnel Customers: the customer funnel in HTML, in English.
+-- Put it in an HTML Content visual. It needs the table 'Funnel Stage' and the measure
+-- [Funnel Customers] from embudo-clientes.dax. Free at csalcedodatabi.com
+
+'HTML Funnel Customers' =
+    -- Colours
+    VAR _blue = "#1F3A5F"
+    VAR _red = "#D64545"
+    VAR _redText = "#B42318"
+    VAR _grey = "#64748B"
+    VAR _ink = "#334155"
+    VAR _white = "#FFFFFF"
+    -- Data: customers per stage, share of the first stage and step conversion
+    VAR _st = ADDCOLUMNS ( ALL ( 'Funnel Stage' ), "@v", [Funnel Customers] + 0 )
+    VAR _first = MAXX ( FILTER ( _st, 'Funnel Stage'[StageOrder] = 1 ), [@v] )
+    VAR _steps =
+        ADDCOLUMNS (
+            _st,
+            "@prev", VAR o = 'Funnel Stage'[StageOrder] RETURN MAXX ( FILTER ( _st, 'Funnel Stage'[StageOrder] = o - 1 ), [@v] ),
+            "@name", 'Funnel Stage'[Stage] & ""
+        )
+    VAR _conv = ADDCOLUMNS ( _steps, "@step", DIVIDE ( [@v], [@prev] ) )
+    VAR _worst = MINX ( FILTER ( _conv, NOT ISBLANK ( [@step] ) ), [@step] )
+    RETURN
+        -- Header: title and the one-line takeaway
+        "<div style=""font-family:'Segoe UI',sans-serif;color:" & _ink
+            & ";width:100%;height:100%;display:flex;flex-direction:column""> "
+        & "<div style=""font-size:15px;font-weight:600;color:" & _blue
+            & ";margin:2px 0 2px 4px"">Customers by funnel stage</div> "
+        & "<div style=""font-size:11px;color:" & _grey & ";margin:0 0 6px 4px"">"
+            & "The last stage keeps "
+            & FORMAT ( DIVIDE ( MINX ( _st, [@v] ), _first ), "0.0%", "en-US" )
+            & " of the first · biggest drop in red ("
+            & FORMAT ( 1 - _worst, "0%", "en-US" ) & " lost in one step)</div> "
+        & "<svg viewBox=""0 0 1000 560"" preserveAspectRatio=""xMidYMid meet"""
+            & " style=""flex:1;width:100%""> "
+        -- Column headers
+        & "<text x=""20"" y=""22"" font-size=""11"" font-weight=""600"""
+            & " fill=""" & _grey & """>STAGE</text> "
+        & "<text x=""830"" y=""22"" text-anchor=""end"" font-size=""11"""
+            & " font-weight=""600"" fill=""" & _grey & """>OF FIRST</text> "
+        & "<text x=""980"" y=""22"" text-anchor=""end"" font-size=""11"""
+            & " font-weight=""600"" fill=""" & _grey & """>STEP</text> "
+        -- One bar and its four labels per stage
+        & CONCATENATEX (
+            _conv,
+            VAR _row = 'Funnel Stage'[StageOrder] - 1
+            VAR _share = DIVIDE ( [@v], _first )
+            VAR _isWorst = NOT ISBLANK ( [@step] ) && [@step] = _worst
+            VAR _x = ROUND ( 480 - _share * 260, 0 )
+            VAR _w = ROUND ( MAX ( 4, _share * 520 ), 0 )
+            VAR _yBar = ROUND ( 40 + _row * 102, 0 )
+            VAR _yNum = ROUND ( 84 + _row * 102, 0 )
+            VAR _yText = ROUND ( 82 + _row * 102, 0 )
+            VAR _fill = IF ( _isWorst, _red, _blue )
+            VAR _opacity = FORMAT ( 1 - _row * 0.12, "0.00", "en-US" )
+            VAR _n = FORMAT ( [@v], "#,0", "en-US" )
+            RETURN
+                -- Bar, centred: its width is the share of the first stage
+                "<rect x=""" & _x & """ y=""" & _yBar
+                    & """ width=""" & _w & """ height=""74"" rx=""6"""
+                    & " fill=""" & _fill & """ fill-opacity=""" & _opacity & """>"
+                    & "<title>" & [@name] & ": " & _n & " customers</title></rect> "
+                -- Count on the bar
+                & "<text x=""480"" y=""" & _yNum & """ text-anchor=""middle"""
+                    & " font-size=""16"" font-weight=""700"" fill=""" & _white & """>"
+                    & _n & "</text> "
+                -- Stage name
+                & "<text x=""20"" y=""" & _yText & """ font-size=""14"""
+                    & " font-weight=""600"" fill=""" & _ink & """>"
+                    & [@name] & "</text> "
+                -- Share of the first stage
+                & "<text x=""830"" y=""" & _yText & """ text-anchor=""end"""
+                    & " font-size=""14"" fill=""" & _ink & """>"
+                    & FORMAT ( _share, "0.0%", "en-US" ) & "</text> "
+                -- Step conversion; the worst one in red
+                & "<text x=""980"" y=""" & _yText & """ text-anchor=""end"""
+                    & " font-size=""14"" font-weight=""600"""
+                    & " fill=""" & IF ( _isWorst, _redText, _grey ) & """>"
+                    & IF ( ISBLANK ( [@step] ), "–", FORMAT ( [@step], "0.0%", "en-US" ) )
+                    & "</text>",
+            "",
+            'Funnel Stage'[StageOrder], ASC
+        ) & " "
+        & "</svg> "
+        & "</div>"
