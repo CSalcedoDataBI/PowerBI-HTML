@@ -1,5 +1,6 @@
 /// Stages of a customer funnel for the funnel view: all registered customers, those who bought in the period,
 /// and those who came back for 4, 6 and 8 or more orders. A disconnected table; the measure reads the stage.
+/// Stage holds the English label and Etapa the Spanish one, for the «English» and «Español» pages.
 table 'Funnel Stage'
 	lineageTag: e18e72cb-2abf-4148-ac66-d20924fd48b5
 
@@ -20,6 +21,14 @@ table 'Funnel Stage'
 
 	/// Customer funnel from all registered customers to those with 8+ orders: each stage's customers, its share of the first stage and the step conversion; the biggest drop in red. By CSalcedoDataBI.
 	measure 'HTML Funnel Customers' =
+			-- Colours
+			VAR _blue = "#1F3A5F"
+			VAR _red = "#D64545"
+			VAR _redText = "#B42318"
+			VAR _grey = "#64748B"
+			VAR _ink = "#334155"
+			VAR _white = "#FFFFFF"
+			-- Data: customers per stage, share of the first stage and step conversion
 			VAR _st = ADDCOLUMNS ( ALL ( 'Funnel Stage' ), "@v", [Funnel Customers] + 0 )
 			VAR _first = MAXX ( FILTER ( _st, 'Funnel Stage'[StageOrder] = 1 ), [@v] )
 			VAR _steps =
@@ -31,32 +40,170 @@ table 'Funnel Stage'
 			VAR _conv = ADDCOLUMNS ( _steps, "@step", DIVIDE ( [@v], [@prev] ) )
 			VAR _worst = MINX ( FILTER ( _conv, NOT ISBLANK ( [@step] ) ), [@step] )
 			RETURN
-			    "<div style=""font-family:'Segoe UI',sans-serif;color:#334155;width:100%;height:100%;display:flex;flex-direction:column""> "
-			        & "<div style=""font-size:15px;font-weight:600;color:#1F3A5F;margin:2px 0 2px 4px"">Customers by funnel stage</div> "
-			        & "<div style=""font-size:11px;color:#64748B;margin:0 0 6px 4px"">The last stage keeps " & FORMAT ( DIVIDE ( MINX ( _st, [@v] ), _first ), "0.0%", "en-US" ) & " of the first · biggest drop in red (" & FORMAT ( 1 - _worst, "0%", "en-US" ) & " lost in one step)</div> "
-			        & "<svg viewBox=""0 0 1000 560"" preserveAspectRatio=""xMidYMid meet"" style=""flex:1;width:100%""> "
-			        & "<text x=""20"" y=""22"" font-size=""11"" font-weight=""600"" fill=""#64748B"">STAGE</text> "
-			        & "<text x=""830"" y=""22"" text-anchor=""end"" font-size=""11"" font-weight=""600"" fill=""#64748B"">OF FIRST</text> "
-			        & "<text x=""980"" y=""22"" text-anchor=""end"" font-size=""11"" font-weight=""600"" fill=""#64748B"">STEP</text> "
-			        & CONCATENATEX (
-			            _conv,
-			            "<rect x=""" & ROUND ( 480 - DIVIDE ( [@v], _first ) * 260, 0 ) & """ y=""" & ROUND ( 40 + ( 'Funnel Stage'[StageOrder] - 1 ) * 102, 0 ) & """ width=""" & ROUND ( MAX ( 4, DIVIDE ( [@v], _first ) * 520 ), 0 ) & """ height=""74"" rx=""6"" fill=""" & IF ( NOT ISBLANK ( [@step] ) && [@step] = _worst, "#D64545", "#1F3A5F" ) & """ fill-opacity=""" & FORMAT ( 1 - ( 'Funnel Stage'[StageOrder] - 1 ) * 0.12, "0.00", "en-US" ) & """><title>" & [@name] & ": " & FORMAT ( [@v], "#,0", "en-US" ) & " customers</title></rect> "
-			                & "<text x=""" & 480 & """ y=""" & ROUND ( 84 + ( 'Funnel Stage'[StageOrder] - 1 ) * 102, 0 ) & """ text-anchor=""middle"" font-size=""16"" font-weight=""700"" fill=""#FFFFFF"">" & FORMAT ( [@v], "#,0", "en-US" ) & "</text> "
-			                & "<text x=""20"" y=""" & ROUND ( 82 + ( 'Funnel Stage'[StageOrder] - 1 ) * 102, 0 ) & """ font-size=""14"" font-weight=""600"" fill=""#334155"">" & [@name] & "</text> "
-			                & "<text x=""830"" y=""" & ROUND ( 82 + ( 'Funnel Stage'[StageOrder] - 1 ) * 102, 0 ) & """ text-anchor=""end"" font-size=""14"" fill=""#334155"">" & FORMAT ( DIVIDE ( [@v], _first ), "0.0%", "en-US" ) & "</text> "
-			                & "<text x=""980"" y=""" & ROUND ( 82 + ( 'Funnel Stage'[StageOrder] - 1 ) * 102, 0 ) & """ text-anchor=""end"" font-size=""14"" font-weight=""600"" fill=""" & IF ( NOT ISBLANK ( [@step] ) && [@step] = _worst, "#B42318", "#64748B" ) & """>" & IF ( ISBLANK ( [@step] ), "–", FORMAT ( [@step], "0.0%", "en-US" ) ) & "</text>",
-			            "",
-			            'Funnel Stage'[StageOrder], ASC
-			        ) & " "
-			        & "</svg> "
-			        & "</div>"
+			    -- Header: title and the one-line takeaway
+			    "<div style=""font-family:'Segoe UI',sans-serif;color:" & _ink
+			        & ";width:100%;height:100%;display:flex;flex-direction:column""> "
+			    & "<div style=""font-size:15px;font-weight:600;color:" & _blue
+			        & ";margin:2px 0 2px 4px"">Customers by funnel stage</div> "
+			    & "<div style=""font-size:11px;color:" & _grey & ";margin:0 0 6px 4px"">"
+			        & "The last stage keeps "
+			        & FORMAT ( DIVIDE ( MINX ( _st, [@v] ), _first ), "0.0%", "en-US" )
+			        & " of the first · biggest drop in red ("
+			        & FORMAT ( 1 - _worst, "0%", "en-US" ) & " lost in one step)</div> "
+			    & "<svg viewBox=""0 0 1000 560"" preserveAspectRatio=""xMidYMid meet"""
+			        & " style=""flex:1;width:100%""> "
+			    -- Column headers
+			    & "<text x=""20"" y=""22"" font-size=""11"" font-weight=""600"""
+			        & " fill=""" & _grey & """>STAGE</text> "
+			    & "<text x=""830"" y=""22"" text-anchor=""end"" font-size=""11"""
+			        & " font-weight=""600"" fill=""" & _grey & """>OF FIRST</text> "
+			    & "<text x=""980"" y=""22"" text-anchor=""end"" font-size=""11"""
+			        & " font-weight=""600"" fill=""" & _grey & """>STEP</text> "
+			    -- One bar and its four labels per stage
+			    & CONCATENATEX (
+			        _conv,
+			        VAR _row = 'Funnel Stage'[StageOrder] - 1
+			        VAR _share = DIVIDE ( [@v], _first )
+			        VAR _isWorst = NOT ISBLANK ( [@step] ) && [@step] = _worst
+			        VAR _x = ROUND ( 480 - _share * 260, 0 )
+			        VAR _w = ROUND ( MAX ( 4, _share * 520 ), 0 )
+			        VAR _yBar = ROUND ( 40 + _row * 102, 0 )
+			        VAR _yNum = ROUND ( 84 + _row * 102, 0 )
+			        VAR _yText = ROUND ( 82 + _row * 102, 0 )
+			        VAR _fill = IF ( _isWorst, _red, _blue )
+			        VAR _opacity = FORMAT ( 1 - _row * 0.12, "0.00", "en-US" )
+			        VAR _n = FORMAT ( [@v], "#,0", "en-US" )
+			        RETURN
+			            -- Bar, centred: its width is the share of the first stage
+			            "<rect x=""" & _x & """ y=""" & _yBar
+			                & """ width=""" & _w & """ height=""74"" rx=""6"""
+			                & " fill=""" & _fill & """ fill-opacity=""" & _opacity & """>"
+			                & "<title>" & [@name] & ": " & _n & " customers</title></rect> "
+			            -- Count on the bar
+			            & "<text x=""480"" y=""" & _yNum & """ text-anchor=""middle"""
+			                & " font-size=""16"" font-weight=""700"" fill=""" & _white & """>"
+			                & _n & "</text> "
+			            -- Stage name
+			            & "<text x=""20"" y=""" & _yText & """ font-size=""14"""
+			                & " font-weight=""600"" fill=""" & _ink & """>"
+			                & [@name] & "</text> "
+			            -- Share of the first stage
+			            & "<text x=""830"" y=""" & _yText & """ text-anchor=""end"""
+			                & " font-size=""14"" fill=""" & _ink & """>"
+			                & FORMAT ( _share, "0.0%", "en-US" ) & "</text> "
+			            -- Step conversion; the worst one in red
+			            & "<text x=""980"" y=""" & _yText & """ text-anchor=""end"""
+			                & " font-size=""14"" font-weight=""600"""
+			                & " fill=""" & IF ( _isWorst, _redText, _grey ) & """>"
+			                & IF ( ISBLANK ( [@step] ), "–", FORMAT ( [@step], "0.0%", "en-US" ) )
+			                & "</text>",
+			        "",
+			        'Funnel Stage'[StageOrder], ASC
+			    ) & " "
+			    & "</svg> "
+			    & "</div>"
 		lineageTag: 5e1c0a00-0000-4000-8000-000000000012
+
+	/// Spanish version of 'HTML Funnel Customers' for the «Español» page: same funnel, labels from the Etapa column and Spanish number formats. By CSalcedoDataBI.
+	measure 'HTML Funnel Customers ES' =
+			-- Colores
+			VAR _azul = "#1F3A5F"
+			VAR _rojo = "#D64545"
+			VAR _rojoTexto = "#B42318"
+			VAR _gris = "#64748B"
+			VAR _tinta = "#334155"
+			VAR _blanco = "#FFFFFF"
+			-- Datos: clientes por etapa, parte del total y conversión de cada paso
+			VAR _st = ADDCOLUMNS ( ALL ( 'Funnel Stage' ), "@v", [Funnel Customers] + 0 )
+			VAR _first = MAXX ( FILTER ( _st, 'Funnel Stage'[StageOrder] = 1 ), [@v] )
+			VAR _steps =
+			    ADDCOLUMNS (
+			        _st,
+			        "@prev", VAR o = 'Funnel Stage'[StageOrder] RETURN MAXX ( FILTER ( _st, 'Funnel Stage'[StageOrder] = o - 1 ), [@v] ),
+			        "@name", 'Funnel Stage'[Etapa] & ""
+			    )
+			VAR _conv = ADDCOLUMNS ( _steps, "@step", DIVIDE ( [@v], [@prev] ) )
+			VAR _worst = MINX ( FILTER ( _conv, NOT ISBLANK ( [@step] ) ), [@step] )
+			RETURN
+			    -- Cabecera: título y la frase que resume
+			    "<div style=""font-family:'Segoe UI',sans-serif;color:" & _tinta
+			        & ";width:100%;height:100%;display:flex;flex-direction:column""> "
+			    & "<div style=""font-size:15px;font-weight:600;color:" & _azul
+			        & ";margin:2px 0 2px 4px"">Clientes por etapa del embudo</div> "
+			    & "<div style=""font-size:11px;color:" & _gris & ";margin:0 0 6px 4px"">"
+			        & "La última etapa conserva el "
+			        & FORMAT ( DIVIDE ( MINX ( _st, [@v] ), _first ), "0.0%", "es-CO" )
+			        & " del total · la mayor caída, en rojo ("
+			        & FORMAT ( 1 - _worst, "0%", "es-CO" ) & " se pierde en un solo paso)</div> "
+			    & "<svg viewBox=""0 0 1000 560"" preserveAspectRatio=""xMidYMid meet"""
+			        & " style=""flex:1;width:100%""> "
+			    -- Columnas
+			    & "<text x=""20"" y=""22"" font-size=""11"" font-weight=""600"""
+			        & " fill=""" & _gris & """>ETAPA</text> "
+			    & "<text x=""830"" y=""22"" text-anchor=""end"" font-size=""11"""
+			        & " font-weight=""600"" fill=""" & _gris & """>DEL TOTAL</text> "
+			    & "<text x=""980"" y=""22"" text-anchor=""end"" font-size=""11"""
+			        & " font-weight=""600"" fill=""" & _gris & """>PASO</text> "
+			    -- Una barra y sus cuatro etiquetas por etapa
+			    & CONCATENATEX (
+			        _conv,
+			        VAR _fila = 'Funnel Stage'[StageOrder] - 1
+			        VAR _parte = DIVIDE ( [@v], _first )
+			        VAR _esPeor = NOT ISBLANK ( [@step] ) && [@step] = _worst
+			        VAR _x = ROUND ( 480 - _parte * 260, 0 )
+			        VAR _ancho = ROUND ( MAX ( 4, _parte * 520 ), 0 )
+			        VAR _yBarra = ROUND ( 40 + _fila * 102, 0 )
+			        VAR _yNum = ROUND ( 84 + _fila * 102, 0 )
+			        VAR _yTexto = ROUND ( 82 + _fila * 102, 0 )
+			        VAR _color = IF ( _esPeor, _rojo, _azul )
+			        -- Opacidad con punto decimal: el SVG no acepta coma
+			        VAR _opacidad = FORMAT ( 1 - _fila * 0.12, "0.00", "en-US" )
+			        VAR _n = FORMAT ( [@v], "#,0", "es-CO" )
+			        RETURN
+			            -- Barra centrada: su ancho es la parte del total
+			            "<rect x=""" & _x & """ y=""" & _yBarra
+			                & """ width=""" & _ancho & """ height=""74"" rx=""6"""
+			                & " fill=""" & _color & """ fill-opacity=""" & _opacidad & """>"
+			                & "<title>" & [@name] & ": " & _n & " clientes</title></rect> "
+			            -- Cifra sobre la barra
+			            & "<text x=""480"" y=""" & _yNum & """ text-anchor=""middle"""
+			                & " font-size=""16"" font-weight=""700"" fill=""" & _blanco & """>"
+			                & _n & "</text> "
+			            -- Nombre de la etapa
+			            & "<text x=""20"" y=""" & _yTexto & """ font-size=""14"""
+			                & " font-weight=""600"" fill=""" & _tinta & """>"
+			                & [@name] & "</text> "
+			            -- Parte del total
+			            & "<text x=""830"" y=""" & _yTexto & """ text-anchor=""end"""
+			                & " font-size=""14"" fill=""" & _tinta & """>"
+			                & FORMAT ( _parte, "0.0%", "es-CO" ) & "</text> "
+			            -- Conversión del paso; la peor, en rojo
+			            & "<text x=""980"" y=""" & _yTexto & """ text-anchor=""end"""
+			                & " font-size=""14"" font-weight=""600"""
+			                & " fill=""" & IF ( _esPeor, _rojoTexto, _gris ) & """>"
+			                & IF ( ISBLANK ( [@step] ), "–", FORMAT ( [@step], "0.0%", "es-CO" ) )
+			                & "</text>",
+			        "",
+			        'Funnel Stage'[StageOrder], ASC
+			    ) & " "
+			    & "</svg> "
+			    & "</div>"
+		lineageTag: f5ffd322-996e-47fc-b4a5-dac3b649e648
 
 	column Stage
 		dataType: string
 		lineageTag: 28a9f32a-593a-4582-b244-5d2e6dd4ae50
 		summarizeBy: none
 		sourceColumn: [Stage]
+		sortByColumn: StageOrder
+
+		annotation SummarizationSetBy = User
+
+	column Etapa
+		dataType: string
+		lineageTag: 948028da-08a4-41f5-81ea-d61a449d41b4
+		summarizeBy: none
+		sourceColumn: [Etapa]
 		sortByColumn: StageOrder
 
 		annotation SummarizationSetBy = User
@@ -82,5 +229,5 @@ table 'Funnel Stage'
 
 	partition 'Funnel Stage' = calculated
 		mode: import
-		source = DATATABLE("Stage", STRING, "StageOrder", INTEGER, "MinOrders", INTEGER, {{"All customers", 1, -1}, {"Bought", 2, 1}, {"4+ orders", 3, 4}, {"6+ orders", 4, 6}, {"8+ orders", 5, 8}})
+		source = DATATABLE("Stage", STRING, "StageOrder", INTEGER, "MinOrders", INTEGER, "Etapa", STRING, {{"All customers", 1, -1, "Todos los clientes"}, {"Bought", 2, 1, "Compraron"}, {"4+ orders", 3, 4, "4+ pedidos"}, {"6+ orders", 4, 6, "6+ pedidos"}, {"8+ orders", 5, 8, "8+ pedidos"}})
 

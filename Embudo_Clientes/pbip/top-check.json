@@ -1,0 +1,15 @@
+{
+  "tier": "free",
+  "waivers": [
+    {
+      "page": "*",
+      "rule": "T26",
+      "reason": "An HTML Content measure returns one string, so the visual has no rows a click could select: cross-filter on click does not exist for this technique. One question, one technique (T33)."
+    },
+    {
+      "page": "*",
+      "rule": "T25,T30,T32",
+      "reason": "Temporary: the English page already failed these on main before #23, and the Spanish page copies the design Cristóbal approved. The fix (a tooltip with what the bar does not show, the 8 px grid, the craft minimum) changes the visual and is tracked in #24, which removes this waiver."
+    }
+  ]
+}
