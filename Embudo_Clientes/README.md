@@ -15,14 +15,16 @@ Ficha y vista previa: <https://csalcedodatabi.com/recursos/galeria-html/embudo-c
 
 El informe usa **Contoso-Retail** (2023–2024), el modelo maestro de la galería, con los datos de
 [SampleDataSets](https://github.com/CSalcedoDataBI/SampleDataSets) (MIT) leídos por internet. Descomprimes, abres `pbip/Embudo_Clientes.pbip` en Power BI Desktop,
-pulsas **Actualizar** la primera vez y el visual está en la página **«Embudo de clientes»**,
-filtrada al año 2024.
+pulsas **Actualizar** la primera vez y el visual está en dos páginas, filtradas al año 2024:
+**«Español»**, con las etiquetas y los números en español, y **«English»**, el mismo embudo en
+inglés.
 
 ```
 Embudo_Clientes/
 ├── pbip/                  el informe + su modelo, en texto
-├── embudo-clientes.dax    la tabla de etapas y las dos medidas, para copiar
-└── Embudo_Clientes.zip    todo lo anterior
+├── embudo-clientes.dax    la tabla de etapas y las medidas, para copiar
+├── social/                las imágenes del post (gráfico en español, la medida y gráfico en inglés)
+└── Embudo_Clientes.zip    el PBIP y la medida
 ```
 
 ## Cómo lo conecto a MIS datos
@@ -32,7 +34,9 @@ Embudo_Clientes/
 2. Copia la medida `Funnel Customers` y cambia tres nombres por los tuyos: la tabla de clientes
    (`DimCustomer`), el recuento de compradores (`[Distinct Customers]`) y la clave de pedido
    (`FactSales[OrderKey]`).
-3. Copia `HTML Funnel Customers` tal cual y ponla en un visual **HTML Content**. Nada más.
+3. Copia `HTML Funnel Customers ES` (en español) o `HTML Funnel Customers` (en inglés) tal cual y
+   ponla en un visual **HTML Content**. La versión en español lee las etiquetas de la columna
+   `Etapa`; la inglesa, de `Stage`. Nada más.
 
 El visual responde a los filtros de la página: filtra un año, un canal o una tienda y el embudo
 se recalcula.
