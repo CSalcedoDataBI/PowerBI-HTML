@@ -115,6 +115,21 @@ table DimProduct
 
 		annotation SummarizationSetBy = Automatic
 
+	column Categoria =
+			SWITCH (
+			    DimProduct[CategoryName],
+			    "Electronics", "Electrónica",
+			    "Home Appliances", "Electrodomésticos",
+			    "Video Games and Toys", "Videojuegos y juguetes",
+			    "Music, Movies and Media", "Música, cine y medios",
+			    DimProduct[CategoryName]
+			)
+		dataType: string
+		lineageTag: 549928fa-1ae0-4f1e-b968-8cdf809155f3
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
 	partition DimProduct = m
 		mode: import
 		source =

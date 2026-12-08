@@ -28,7 +28,7 @@
               },
               "queryRef": "DimCustomer.Continent",
               "nativeQueryRef": "Continent",
-              "displayName": "Continente",
+              "displayName": "Continent",
               "active": true
             }
           ]

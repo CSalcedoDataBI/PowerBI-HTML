@@ -110,6 +110,35 @@ table DimCustomer
 		summarizeBy: none
 		sourceColumn: Customer Segment
 
+	column Continente =
+			SWITCH (
+			    DimCustomer[Continent],
+			    "North America", "Norteamérica",
+			    "South America", "Sudamérica",
+			    "Europe", "Europa",
+			    DimCustomer[Continent]
+			)
+		dataType: string
+		lineageTag: 46604e3f-de2e-41ff-b208-4a1fca778288
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column Edad =
+			SWITCH (
+			    DimCustomer[Age Band],
+			    "Under 25", "Menos de 25",
+			    "65+", "65 o más",
+			    "No data", "Sin dato",
+			    DimCustomer[Age Band]
+			)
+		dataType: string
+		sortByColumn: 'Age Band Order'
+		lineageTag: f5557380-a94b-4d4a-9ace-192eba923e94
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
 	partition DimCustomer = m
 		mode: import
 		source =
