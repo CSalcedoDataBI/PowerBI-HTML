@@ -28,7 +28,7 @@
               },
               "queryRef": "Metric.Sales per Customer",
               "nativeQueryRef": "Sales per Customer",
-              "displayName": "Gasto por cliente"
+              "displayName": "Sales per customer"
             },
             {
               "field": {
@@ -43,7 +43,7 @@
               },
               "queryRef": "Metric.Average Order Value",
               "nativeQueryRef": "Average Order Value",
-              "displayName": "Ticket por pedido"
+              "displayName": "Average order value"
             },
             {
               "field": {
@@ -58,7 +58,7 @@
               },
               "queryRef": "Metric.Discount %",
               "nativeQueryRef": "Discount %",
-              "displayName": "Descuento"
+              "displayName": "Discount"
             }
           ]
         }

@@ -1,0 +1,122 @@
+-- HTML Average Customer Receipt: the average customer's year as a till receipt, in HTML, in English.
+-- Put it in an HTML Content visual. Uses [Distinct Customers], [Gross Sales], [Orders], [Total Quantity],
+-- [Discount Amount], [Sales per Customer] and DimProduct[CategoryName] of Contoso-Retail.
+-- Free at csalcedodatabi.com
+
+'HTML Average Customer Receipt' =
+    -- Colours
+    VAR _blue = "#1F3A5F"
+    VAR _ink = "#334155"
+    VAR _paperInk = "#1E293B"
+    VAR _grey = "#64748B"
+    VAR _rule = "#94A3B8"
+    VAR _back = "#F1F5F9"
+    VAR _barBlue = "#9FB7D4"
+    VAR _green = "#1E7A45"
+    VAR _orange = "#E4572E"
+    VAR _white = "#FFFFFF"
+    -- Data: per customer, the list-price spend, orders and units of each category
+    VAR _cust = [Distinct Customers]
+    VAR _lines =
+        FILTER (
+            ADDCOLUMNS (
+                VALUES ( 'DimProduct'[CategoryName] ),
+                "@g", DIVIDE ( [Gross Sales], _cust ),
+                "@o", DIVIDE ( [Orders], _cust ),
+                "@u", DIVIDE ( [Total Quantity], _cust ),
+                "@n", SUBSTITUTE ( SUBSTITUTE ( 'DimProduct'[CategoryName] & "", "&", "&amp;" ), "<", "&lt;" )
+            ),
+            [@g] > 0
+        )
+    VAR _gross = DIVIDE ( [Gross Sales], _cust )
+    VAR _disc = DIVIDE ( [Discount Amount], _cust )
+    VAR _net = [Sales per Customer]
+    VAR _orders = DIVIDE ( [Orders], _cust )
+    VAR _top = TOPN ( 1, _lines, [@g], DESC )
+    VAR _year = SELECTEDVALUE ( 'DimDate'[Year] )
+    VAR _maxg = MAXX ( _lines, [@g] )
+    VAR _freq = TOPN ( 1, _lines, [@o], DESC )
+    RETURN
+        -- Header: title and the one-line takeaway
+        "<div style=""font-family:'Segoe UI',sans-serif;color:" & _ink
+            & ";width:100%;height:100%;display:flex;flex-direction:column;box-sizing:border-box;padding:4px""> "
+        & "<div style=""font-size:16px;font-weight:700;color:" & _blue & ";margin:0 0 2px 2px"">"
+            & "The average customer's receipt" & IF ( ISBLANK ( _year ), "", " · " & _year ) & "</div> "
+        & "<div style=""font-size:12px;color:" & _grey & ";margin:0 0 10px 2px"">"
+            & "One customer spends " & FORMAT ( _net, "$#,0", "en-US" )
+            & " in " & FORMAT ( _orders, "0.0", "en-US" ) & " orders · "
+            & MAXX ( _top, [@n] ) & " takes " & FORMAT ( DIVIDE ( MAXX ( _top, [@g] ), _gross ), "0%", "en-US" )
+            & " of the bill · discounts save " & FORMAT ( DIVIDE ( _disc, _gross ), "0.0%", "en-US" ) & "</div> "
+        & "<div style=""flex:1;display:flex;justify-content:center;align-items:flex-start;gap:28px;"
+            & "background:" & _back & ";border-radius:10px;padding:8px 10px""> "
+        -- The receipt
+        & "<div style=""width:330px;background:" & _white
+            & ";font-family:Consolas,'Courier New',monospace;font-size:12px;color:" & _paperInk
+            & ";padding:10px 16px 18px;box-shadow:0 2px 8px rgba(15,23,42,.18);border-radius:3px 3px 0 0;"
+            & "background-image:linear-gradient(135deg," & _back & " 25%,transparent 25%),"
+            & "linear-gradient(225deg," & _back & " 25%,transparent 25%);"
+            & "background-size:12px 12px;background-repeat:repeat-x;background-position:left bottom""> "
+        & "<div style=""text-align:center;font-weight:700;font-size:15px;letter-spacing:.15em"">CONTOSO STORES</div> "
+        & "<div style=""text-align:center;font-size:11px;color:" & _grey & """>"
+            & "average of " & FORMAT ( _cust, "#,0", "en-US" ) & " customers"
+            & IF ( ISBLANK ( _year ), "", " · " & _year ) & "</div> "
+        & "<div style=""border-top:1px dashed " & _rule & ";margin:4px 0""></div> "
+        -- One receipt line per category, biggest first
+        & CONCATENATEX (
+            _lines,
+            "<div title=""" & [@n] & ": " & FORMAT ( [@o], "0.00", "en-US" ) & " orders and "
+                & FORMAT ( [@u], "0.0", "en-US" ) & " units per customer"" style=""margin:2px 0""> "
+                -- Category and its list-price spend
+                & "<div style=""display:flex;justify-content:space-between"">"
+                & "<span style=""white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px"">"
+                & UPPER ( [@n] ) & "</span><span>" & FORMAT ( [@g], "$#,0.00", "en-US" ) & "</span></div> "
+                -- Orders, units and a bar against the biggest line
+                & "<div style=""display:flex;justify-content:space-between;color:" & _grey & ";font-size:11px"">"
+                & "<span>  " & FORMAT ( [@o], "0.0", "en-US" ) & " orders · "
+                & FORMAT ( [@u], "0.0", "en-US" ) & " units</span>"
+                & "<span style=""display:inline-block;height:6px;margin-top:5px;background:" & _barBlue
+                & ";width:" & ROUND ( DIVIDE ( [@g], _maxg ) * 70, 0 ) & "px""></span></div> "
+                & "</div>",
+            "",
+            [@g], DESC
+        ) & " "
+        -- Subtotal, discounts and total
+        & "<div style=""border-top:1px dashed " & _rule & ";margin:5px 0 4px""></div> "
+        & "<div style=""display:flex;justify-content:space-between""><span>SUBTOTAL (list price)</span>"
+            & "<span>" & FORMAT ( _gross, "$#,0.00", "en-US" ) & "</span></div> "
+        & "<div style=""display:flex;justify-content:space-between;color:" & _green & """><span>DISCOUNTS</span>"
+            & "<span>-" & FORMAT ( _disc, "$#,0.00", "en-US" ) & "</span></div> "
+        & "<div style=""border-top:2px solid " & _paperInk & ";margin:4px 0""></div> "
+        & "<div style=""display:flex;justify-content:space-between;font-weight:700;font-size:16px""><span>TOTAL</span>"
+            & "<span>" & FORMAT ( _net, "$#,0.00", "en-US" ) & "</span></div> "
+        & "<div style=""display:flex;justify-content:space-between;color:" & _grey & ";font-size:11px;margin-top:2px"">"
+            & "<span>" & FORMAT ( _orders, "0.0", "en-US" ) & " orders · avg</span>"
+            & "<span>" & FORMAT ( DIVIDE ( _net, _orders ), "$#,0.00", "en-US" ) & " each</span></div> "
+        -- Barcode and goodbye
+        & "<div style=""margin:8px auto 2px;height:20px;width:220px;background:repeating-linear-gradient(90deg,"
+            & _paperInk & " 0 2px,transparent 2px 4px," & _paperInk & " 4px 5px,transparent 5px 8px,"
+            & _paperInk & " 8px 11px,transparent 11px 13px)""></div> "
+        & "<div style=""text-align:center;font-size:11px;color:" & _grey & """>THANK YOU FOR SHOPPING</div> "
+        & "</div> "
+        -- Three notes beside the receipt
+        & "<div style=""width:240px;display:flex;flex-direction:column;gap:12px;padding-top:8px""> "
+        -- Biggest line
+        & "<div style=""background:" & _white & ";border-radius:8px;padding:10px 12px;border-left:4px solid " & _blue & """>"
+            & "<div style=""font-size:11px;color:" & _grey & ";text-transform:uppercase;letter-spacing:.06em"">Biggest line</div>"
+            & "<div style=""font-size:15px;font-weight:700;color:" & _blue & """>" & MAXX ( _top, [@n] ) & "</div>"
+            & "<div style=""font-size:12px"">" & FORMAT ( MAXX ( _top, [@g] ), "$#,0", "en-US" )
+            & " a year in only " & FORMAT ( MAXX ( _top, [@o] ), "0.0", "en-US" ) & " orders</div></div> "
+        -- Most frequent
+        & "<div style=""background:" & _white & ";border-radius:8px;padding:10px 12px;border-left:4px solid " & _orange & """>"
+            & "<div style=""font-size:11px;color:" & _grey & ";text-transform:uppercase;letter-spacing:.06em"">Most frequent</div>"
+            & "<div style=""font-size:15px;font-weight:700;color:" & _blue & """>" & MAXX ( _freq, [@n] ) & "</div>"
+            & "<div style=""font-size:12px"">" & FORMAT ( MAXX ( _freq, [@o] ), "0.0", "en-US" ) & " orders a year, "
+            & FORMAT ( DIVIDE ( MAXX ( _freq, [@g] ), MAXX ( _freq, [@o] ) ), "$#,0", "en-US" ) & " each</div></div> "
+        -- Saved with discounts
+        & "<div style=""background:" & _white & ";border-radius:8px;padding:10px 12px;border-left:4px solid " & _green & """>"
+            & "<div style=""font-size:11px;color:" & _grey & ";text-transform:uppercase;letter-spacing:.06em"">Saved with discounts</div>"
+            & "<div style=""font-size:15px;font-weight:700;color:" & _green & """>" & FORMAT ( _disc, "$#,0", "en-US" ) & " a year</div>"
+            & "<div style=""font-size:12px"">" & FORMAT ( DIVIDE ( _disc, _gross ), "0.0%", "en-US" ) & " off the list price</div></div> "
+        & "</div> "
+        & "</div> "
+        & "</div>"

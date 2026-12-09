@@ -84,7 +84,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Gasto por cliente según su edad'"
+                  "Value": "'Sales per customer by age band'"
                 }
               }
             }

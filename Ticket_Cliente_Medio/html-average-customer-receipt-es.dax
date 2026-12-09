@@ -1,0 +1,122 @@
+-- HTML Average Customer Receipt ES: el año del cliente medio como un ticket de caja, en HTML, en español.
+-- Ponla en un visual HTML Content. Usa [Distinct Customers], [Gross Sales], [Orders], [Total Quantity],
+-- [Discount Amount], [Sales per Customer] y DimProduct[Categoria] (la categoría en español).
+-- Gratis en csalcedodatabi.com
+
+'HTML Average Customer Receipt ES' =
+    -- Colores
+    VAR _azul = "#1F3A5F"
+    VAR _tinta = "#334155"
+    VAR _tintaPapel = "#1E293B"
+    VAR _gris = "#64748B"
+    VAR _raya = "#94A3B8"
+    VAR _fondo = "#F1F5F9"
+    VAR _azulBarra = "#9FB7D4"
+    VAR _verde = "#1E7A45"
+    VAR _naranja = "#E4572E"
+    VAR _blanco = "#FFFFFF"
+    -- Datos: por cliente, el gasto a precio de lista, los pedidos y las unidades de cada categoría
+    VAR _cust = [Distinct Customers]
+    VAR _lines =
+        FILTER (
+            ADDCOLUMNS (
+                VALUES ( 'DimProduct'[Categoria] ),
+                "@g", DIVIDE ( [Gross Sales], _cust ),
+                "@o", DIVIDE ( [Orders], _cust ),
+                "@u", DIVIDE ( [Total Quantity], _cust ),
+                "@n", SUBSTITUTE ( SUBSTITUTE ( 'DimProduct'[Categoria] & "", "&", "&amp;" ), "<", "&lt;" )
+            ),
+            [@g] > 0
+        )
+    VAR _gross = DIVIDE ( [Gross Sales], _cust )
+    VAR _disc = DIVIDE ( [Discount Amount], _cust )
+    VAR _net = [Sales per Customer]
+    VAR _orders = DIVIDE ( [Orders], _cust )
+    VAR _top = TOPN ( 1, _lines, [@g], DESC )
+    VAR _year = SELECTEDVALUE ( 'DimDate'[Year] )
+    VAR _maxg = MAXX ( _lines, [@g] )
+    VAR _freq = TOPN ( 1, _lines, [@o], DESC )
+    RETURN
+        -- Cabecera: título y la frase que resume
+        "<div style=""font-family:'Segoe UI',sans-serif;color:" & _tinta
+            & ";width:100%;height:100%;display:flex;flex-direction:column;box-sizing:border-box;padding:4px""> "
+        & "<div style=""font-size:16px;font-weight:700;color:" & _azul & ";margin:0 0 2px 2px"">"
+            & "El ticket del cliente medio" & IF ( ISBLANK ( _year ), "", " · " & _year ) & "</div> "
+        & "<div style=""font-size:12px;color:" & _gris & ";margin:0 0 10px 2px"">"
+            & "Un cliente gasta " & FORMAT ( _net, "$#,0", "es-CO" )
+            & " en " & FORMAT ( _orders, "0.0", "es-CO" ) & " pedidos · "
+            & MAXX ( _top, [@n] ) & " se lleva el " & FORMAT ( DIVIDE ( MAXX ( _top, [@g] ), _gross ), "0%", "es-CO" )
+            & " de la cuenta · los descuentos ahorran el " & FORMAT ( DIVIDE ( _disc, _gross ), "0.0%", "es-CO" ) & "</div> "
+        & "<div style=""flex:1;display:flex;justify-content:center;align-items:flex-start;gap:28px;"
+            & "background:" & _fondo & ";border-radius:10px;padding:8px 10px""> "
+        -- El ticket
+        & "<div style=""width:330px;background:" & _blanco
+            & ";font-family:Consolas,'Courier New',monospace;font-size:12px;color:" & _tintaPapel
+            & ";padding:10px 16px 18px;box-shadow:0 2px 8px rgba(15,23,42,.18);border-radius:3px 3px 0 0;"
+            & "background-image:linear-gradient(135deg," & _fondo & " 25%,transparent 25%),"
+            & "linear-gradient(225deg," & _fondo & " 25%,transparent 25%);"
+            & "background-size:12px 12px;background-repeat:repeat-x;background-position:left bottom""> "
+        & "<div style=""text-align:center;font-weight:700;font-size:15px;letter-spacing:.15em"">TIENDAS CONTOSO</div> "
+        & "<div style=""text-align:center;font-size:11px;color:" & _gris & """>"
+            & "media de " & FORMAT ( _cust, "#,0", "es-CO" ) & " clientes"
+            & IF ( ISBLANK ( _year ), "", " · " & _year ) & "</div> "
+        & "<div style=""border-top:1px dashed " & _raya & ";margin:4px 0""></div> "
+        -- Una línea del ticket por categoría, la mayor primero
+        & CONCATENATEX (
+            _lines,
+            "<div title=""" & [@n] & ": " & FORMAT ( [@o], "0.00", "es-CO" ) & " pedidos y "
+                & FORMAT ( [@u], "0.0", "es-CO" ) & " unidades por cliente"" style=""margin:2px 0""> "
+                -- Categoría y su gasto a precio de lista
+                & "<div style=""display:flex;justify-content:space-between"">"
+                & "<span style=""white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px"">"
+                & UPPER ( [@n] ) & "</span><span>" & FORMAT ( [@g], "$#,0.00", "es-CO" ) & "</span></div> "
+                -- Pedidos, unidades y una barra frente a la línea mayor
+                & "<div style=""display:flex;justify-content:space-between;color:" & _gris & ";font-size:11px"">"
+                & "<span>  " & FORMAT ( [@o], "0.0", "es-CO" ) & " pedidos · "
+                & FORMAT ( [@u], "0.0", "es-CO" ) & " unidades</span>"
+                & "<span style=""display:inline-block;height:6px;margin-top:5px;background:" & _azulBarra
+                & ";width:" & ROUND ( DIVIDE ( [@g], _maxg ) * 70, 0 ) & "px""></span></div> "
+                & "</div>",
+            "",
+            [@g], DESC
+        ) & " "
+        -- Subtotal, descuentos y total
+        & "<div style=""border-top:1px dashed " & _raya & ";margin:5px 0 4px""></div> "
+        & "<div style=""display:flex;justify-content:space-between""><span>SUBTOTAL (precio de lista)</span>"
+            & "<span>" & FORMAT ( _gross, "$#,0.00", "es-CO" ) & "</span></div> "
+        & "<div style=""display:flex;justify-content:space-between;color:" & _verde & """><span>DESCUENTOS</span>"
+            & "<span>-" & FORMAT ( _disc, "$#,0.00", "es-CO" ) & "</span></div> "
+        & "<div style=""border-top:2px solid " & _tintaPapel & ";margin:4px 0""></div> "
+        & "<div style=""display:flex;justify-content:space-between;font-weight:700;font-size:16px""><span>TOTAL</span>"
+            & "<span>" & FORMAT ( _net, "$#,0.00", "es-CO" ) & "</span></div> "
+        & "<div style=""display:flex;justify-content:space-between;color:" & _gris & ";font-size:11px;margin-top:2px"">"
+            & "<span>" & FORMAT ( _orders, "0.0", "es-CO" ) & " pedidos · media</span>"
+            & "<span>" & FORMAT ( DIVIDE ( _net, _orders ), "$#,0.00", "es-CO" ) & " cada uno</span></div> "
+        -- Código de barras y despedida
+        & "<div style=""margin:8px auto 2px;height:20px;width:220px;background:repeating-linear-gradient(90deg,"
+            & _tintaPapel & " 0 2px,transparent 2px 4px," & _tintaPapel & " 4px 5px,transparent 5px 8px,"
+            & _tintaPapel & " 8px 11px,transparent 11px 13px)""></div> "
+        & "<div style=""text-align:center;font-size:11px;color:" & _gris & """>GRACIAS POR SU COMPRA</div> "
+        & "</div> "
+        -- Tres notas junto al ticket
+        & "<div style=""width:240px;display:flex;flex-direction:column;gap:12px;padding-top:8px""> "
+        -- La línea mayor
+        & "<div style=""background:" & _blanco & ";border-radius:8px;padding:10px 12px;border-left:4px solid " & _azul & """>"
+            & "<div style=""font-size:11px;color:" & _gris & ";text-transform:uppercase;letter-spacing:.06em"">La línea mayor</div>"
+            & "<div style=""font-size:15px;font-weight:700;color:" & _azul & """>" & MAXX ( _top, [@n] ) & "</div>"
+            & "<div style=""font-size:12px"">" & FORMAT ( MAXX ( _top, [@g] ), "$#,0", "es-CO" )
+            & " al año en solo " & FORMAT ( MAXX ( _top, [@o] ), "0.0", "es-CO" ) & " pedidos</div></div> "
+        -- La más frecuente
+        & "<div style=""background:" & _blanco & ";border-radius:8px;padding:10px 12px;border-left:4px solid " & _naranja & """>"
+            & "<div style=""font-size:11px;color:" & _gris & ";text-transform:uppercase;letter-spacing:.06em"">La más frecuente</div>"
+            & "<div style=""font-size:15px;font-weight:700;color:" & _azul & """>" & MAXX ( _freq, [@n] ) & "</div>"
+            & "<div style=""font-size:12px"">" & FORMAT ( MAXX ( _freq, [@o] ), "0.0", "es-CO" ) & " pedidos al año, "
+            & FORMAT ( DIVIDE ( MAXX ( _freq, [@g] ), MAXX ( _freq, [@o] ) ), "$#,0", "es-CO" ) & " cada uno</div></div> "
+        -- Ahorro con descuentos
+        & "<div style=""background:" & _blanco & ";border-radius:8px;padding:10px 12px;border-left:4px solid " & _verde & """>"
+            & "<div style=""font-size:11px;color:" & _gris & ";text-transform:uppercase;letter-spacing:.06em"">Ahorro con descuentos</div>"
+            & "<div style=""font-size:15px;font-weight:700;color:" & _verde & """>" & FORMAT ( _disc, "$#,0", "es-CO" ) & " al año</div>"
+            & "<div style=""font-size:12px"">" & FORMAT ( DIVIDE ( _disc, _gross ), "0.0%", "es-CO" ) & " menos que el precio de lista</div></div> "
+        & "</div> "
+        & "</div> "
+        & "</div>"
