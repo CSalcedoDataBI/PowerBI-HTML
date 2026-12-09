@@ -1,0 +1,96 @@
+-- HTML Holiday Effect: one calendar sheet per public holiday with its sales against an ordinary day, in HTML, in English.
+-- Put it in an HTML Content visual in row mode, with 'DimDate'[Date] as the context and the stylesheet of
+-- efecto-festivos.dax (the colours live there). Uses [Total Sales] and DimDate[Date], [HolidayName], [IsHoliday],
+-- [DayOfWeek] and [DayName] of Contoso-Retail. The second measure is the reading line for the subtitle.
+-- Free at csalcedodatabi.com
+
+'HTML Holiday Effect' =
+    -- One visual row per date of the page's year; only the holidays draw a sheet, the other dates return BLANK and drop.
+    VAR _isHol = SELECTEDVALUE ( 'DimDate'[IsHoliday] ) = TRUE ()
+    VAR _date = SELECTEDVALUE ( 'DimDate'[Date] )
+    VAR _wd = SELECTEDVALUE ( 'DimDate'[DayOfWeek] )
+    VAR _day = SELECTEDVALUE ( 'DimDate'[DayName] ) & ""
+    VAR _name = SUBSTITUTE ( SUBSTITUTE ( SELECTEDVALUE ( 'DimDate'[HolidayName] ) & "", "&", "&amp;" ), "<", "&lt;" )
+    -- Baseline: the average sales of an ordinary (non-holiday) day of the same weekday in the year
+    VAR _base =
+        CALCULATETABLE (
+            ADDCOLUMNS ( VALUES ( 'DimDate'[DayOfWeek] ), "@b", CALCULATE ( AVERAGEX ( VALUES ( 'DimDate'[Date] ), [Total Sales] ) ) ),
+            REMOVEFILTERS ( 'DimDate'[Date] ),
+            'DimDate'[IsHoliday] = FALSE ()
+        )
+    -- Every holiday of the year with its lift, to rank this one among them
+    VAR _hols =
+        ADDCOLUMNS (
+            CALCULATETABLE (
+                SUMMARIZE ( 'DimDate', 'DimDate'[Date], 'DimDate'[DayOfWeek] ),
+                ALLSELECTED ( 'DimDate'[Date] ),
+                'DimDate'[IsHoliday] = TRUE ()
+            ),
+            "@l",
+                VAR _w = 'DimDate'[DayOfWeek]
+                VAR _bw = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _w ), [@b] )
+                RETURN ROUND ( DIVIDE ( CALCULATE ( [Total Sales] + 0 ) - _bw, _bw ), 2 )
+        )
+    -- This holiday: its sales, its baseline, its lift and its rank
+    VAR _v = [Total Sales] + 0
+    VAR _b = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _wd ), [@b] )
+    VAR _l = ROUND ( DIVIDE ( _v - _b, _b ), 2 )
+    VAR _n = COUNTROWS ( _hols )
+    VAR _rank = COUNTROWS ( FILTER ( _hols, [@l] > _l ) ) + 1
+    VAR _tone = SWITCH ( TRUE (), _l > 0, "up", _l < 0, "down", "even" )
+    RETURN
+        IF (
+            NOT _isHol,
+            BLANK (),
+            -- The sheet, with the whole comparison in its tooltip
+            "<div class=""hol-sheet " & _tone & """ title=""" & _name & ": "
+                & FORMAT ( _v, "$#,0", "en-US" ) & " vs " & FORMAT ( _b, "$#,0", "en-US" ) & " on an ordinary " & _day
+                & " · gap " & FORMAT ( _v - _b, "+$#,0;-$#,0", "en-US" )
+                & " · rank " & _rank & " of " & _n & " holidays by lift""> "
+                -- Month bar, day number and weekday, holiday name
+                & "<div class=""hol-head"">" & UPPER ( FORMAT ( _date, "MMM yyyy", "en-US" ) ) & "</div> "
+                & "<div class=""hol-day"">"
+                & "<span class=""hol-num"">" & DAY ( _date ) & "</span>"
+                & "<span class=""hol-dow"">" & LEFT ( _day, 3 ) & "</span>"
+                & "</div> "
+                & "<div class=""hol-name"">" & _name & "</div> "
+                -- Foot: sales and lift, then the baseline
+                & "<div class=""hol-foot""> "
+                & "<div class=""hol-vals"">"
+                & "<span class=""hol-v"">" & FORMAT ( _v / 1000, "$#,0.0", "en-US" ) & "K</span>"
+                & "<span class=""hol-l"">" & FORMAT ( _l, "▲ 0%;▼ 0%;= 0%", "en-US" ) & "</span>"
+                & "</div> "
+                & "<div class=""hol-base"">vs " & FORMAT ( _b / 1000, "$#,0.0", "en-US" ) & "K on a normal " & _day & "</div> "
+                & "</div> "
+                & "</div>"
+        )
+
+-- The reading line, for the visual's subtitle.
+'Holiday Effect Summary' =
+    -- Baseline per weekday and the lift of every holiday, as in the sheets
+    VAR _base =
+        CALCULATETABLE (
+            ADDCOLUMNS ( VALUES ( 'DimDate'[DayOfWeek] ), "@b", CALCULATE ( AVERAGEX ( VALUES ( 'DimDate'[Date] ), [Total Sales] ) ) ),
+            'DimDate'[IsHoliday] = FALSE ()
+        )
+    VAR _l =
+        ADDCOLUMNS (
+            CALCULATETABLE (
+                SUMMARIZE ( 'DimDate', 'DimDate'[Date], 'DimDate'[HolidayName], 'DimDate'[DayOfWeek] ),
+                'DimDate'[IsHoliday] = TRUE ()
+            ),
+            "@l",
+                VAR _w = 'DimDate'[DayOfWeek]
+                VAR _bw = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _w ), [@b] )
+                RETURN ROUND ( DIVIDE ( CALCULATE ( [Total Sales] + 0 ) - _bw, _bw ), 2 )
+        )
+    VAR _best = TOPN ( 1, _l, [@l], DESC )
+    VAR _worst = TOPN ( 1, _l, [@l], ASC )
+    RETURN
+        IF (
+            COUNTROWS ( _l ) > 0,
+            COUNTROWS ( FILTER ( _l, [@l] > 0 ) ) & " of " & COUNTROWS ( _l )
+                & " holidays sell above an ordinary day of the same weekday · best "
+                & MAXX ( _best, 'DimDate'[HolidayName] ) & " (" & FORMAT ( MAXX ( _best, [@l] ), "+0%;-0%", "en-US" ) & ") · worst "
+                & MAXX ( _worst, 'DimDate'[HolidayName] ) & " (" & FORMAT ( MAXX ( _worst, [@l] ), "+0%;-0%", "en-US" ) & ")"
+        )

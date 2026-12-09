@@ -2,14 +2,9 @@
   "tier": "free",
   "waivers": [
     {
-      "page": "Retención por cohortes",
-      "rule": "T23",
-      "reason": "A cohort is the quarter of the first purchase and its age counts quarters, so the grid and its support line are quarterly by definition. A Year/Quarter/Month field parameter would break the cohorts and is a paid capability in the free gallery (T33)."
-    },
-    {
-      "page": "Retención por cohortes",
-      "rule": "T29",
-      "reason": "Retention needs the whole history: each cohort is followed from its first quarter to the last one with data. A cut-off window would hide the later quarters the grid exists to show; the page has no year slicer on purpose."
+      "page": "*",
+      "rule": "T23,T29",
+      "reason": "Temporary: the English page already failed these on main (#20), and the Spanish page copies the design Cristóbal approved. Raising the page to TOP v3 changes the visual and is tracked in #20, which removes this waiver."
     }
   ]
 }

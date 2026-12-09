@@ -84,7 +84,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Pedidos que llegan tarde, por país'"
+                  "Value": "'Orders that arrive late, by country'"
                 }
               }
             }

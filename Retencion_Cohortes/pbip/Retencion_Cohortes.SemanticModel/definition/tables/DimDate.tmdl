@@ -160,6 +160,15 @@ table DimDate
 		summarizeBy: none
 		sourceColumn: IsCompleteMonth
 
+	column Trimestre =
+			SUBSTITUTE ( DimDate[YearQuarter], "Q", "T" )
+		dataType: string
+		sortByColumn: YearQuarter
+		lineageTag: 09505c42-6296-492f-979d-74b0d750d131
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
 	partition DimDate = m
 		mode: import
 		source =

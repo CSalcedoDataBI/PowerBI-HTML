@@ -28,6 +28,7 @@
               },
               "queryRef": "DimDate.YearQuarter",
               "nativeQueryRef": "YearQuarter",
+              "displayName": "Quarter",
               "active": true
             }
           ]
@@ -46,7 +47,8 @@
                 }
               },
               "queryRef": "Metric.Distinct Customers",
-              "nativeQueryRef": "Distinct Customers"
+              "nativeQueryRef": "Distinct Customers",
+              "displayName": "Customers"
             }
           ]
         }
@@ -67,7 +69,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Clientes que compran en cada trimestre'"
+                  "Value": "'Customers who buy in each quarter'"
                 }
               }
             }
@@ -87,7 +89,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Clientes distintos por trimestre · clic en una cohorte para ver su trimestre'"
+                  "Value": "'Distinct customers by quarter · click a cohort to see its quarter'"
                 }
               }
             }

@@ -110,6 +110,20 @@ table DimCustomer
 		summarizeBy: none
 		sourceColumn: Customer Segment
 
+	column Continente =
+			SWITCH (
+			    DimCustomer[Continent],
+			    "North America", "Norteamérica",
+			    "South America", "Sudamérica",
+			    "Europe", "Europa",
+			    DimCustomer[Continent]
+			)
+		dataType: string
+		lineageTag: 69105aa0-ce5a-4734-bcc0-0a7f9fa633d7
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
 	partition DimCustomer = m
 		mode: import
 		source =

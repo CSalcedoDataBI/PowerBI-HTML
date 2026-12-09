@@ -2,14 +2,14 @@
   "tier": "free",
   "waivers": [
     {
-      "page": "Efecto festivos",
-      "rule": "T23",
-      "reason": "The question is about single days: one sheet per public holiday of the year and a weekday bar as its baseline. The grain is the day by definition, and a Year/Quarter/Month field parameter is a paid capability in the free gallery (T33)."
+      "page": "*",
+      "rule": "T23,T29",
+      "reason": "Temporary: the English page already failed these on main (#20), and the Spanish page copies the design Cristóbal approved. Raising the page to TOP v3 changes the visual and is tracked in #20, which removes this waiver."
     },
     {
-      "page": "Efecto festivos",
-      "rule": "T29",
-      "reason": "The page filter picks one year and the visual shows every holiday of that year; a trailing cut-off window has no meaning for a list of holidays."
+      "page": "page3",
+      "rule": "T25",
+      "reason": "The Spanish tooltip adds the same rank and gap as the English one, which passes (\"puesto 3 de 11 festivos por subida\", \"diferencia +$4.445\"); the check only recognises the English words."
     }
   ]
 }

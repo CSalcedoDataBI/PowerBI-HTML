@@ -1,0 +1,149 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "hs-html-cohort-retention-es",
+  "position": {
+    "x": 24,
+    "y": 224,
+    "z": 0,
+    "height": 472,
+    "width": 832,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "htmlContent443BE3AD55E043BF878BED274D3A6865",
+    "query": {
+      "queryState": {
+        "content": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Metric"
+                    }
+                  },
+                  "Property": "HTML Cohort Retention ES"
+                }
+              },
+              "queryRef": "Metric.HTML Cohort Retention ES",
+              "nativeQueryRef": "HTML Cohort Retention ES"
+            }
+          ]
+        },
+        "sampling": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimDate"
+                    }
+                  },
+                  "Property": "YearQuarter"
+                }
+              },
+              "queryRef": "DimDate.YearQuarter",
+              "nativeQueryRef": "YearQuarter"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "DimDate"
+                  }
+                },
+                "Property": "YearQuarter"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "objects": {
+      "stylesheet": [
+        {
+          "properties": {
+            "stylesheet": {
+              "expr": {
+                "Literal": {
+                  "Value": "'#htmlContent { font-family: ''Segoe UI'', sans-serif; color: #334155; font-size: 12px; display: grid; grid-template-columns: 72px 120px; grid-auto-columns: minmax(0, 1fr); grid-template-rows: 22px; grid-auto-rows: minmax(30px, 1fr); gap: 5px; box-sizing: border-box; padding: 4px; height: 100%; overflow: hidden; }\n.htmlViewerEntry, .htmlViewerEntry > div, .coh-row { display: contents; }\n.htmlViewerEntry { cursor: pointer; }\n.htmlViewerEntry.unselected .coh-cell, .htmlViewerEntry.unselected .coh-lab, .htmlViewerEntry.unselected .coh-size { opacity: 0.3; }\n.htmlViewerEntry:hover .coh-lab { color: #E4572E; }\n.htmlViewerEntry:hover .coh-cell { outline: 2px solid #1F3A5F; outline-offset: -2px; }\n.coh-colhead { color: #64748B; font-size: 11px; align-self: end; text-align: center; }\n.coh-lab { font-weight: 700; color: #1F3A5F; align-self: center; }\n.coh-size { align-self: center; display: flex; align-items: center; gap: 6px; font-size: 11px; }\n.coh-bar { height: 10px; border-radius: 5px; background: #9FB7D4; }\n.coh-cell { border-radius: 6px; color: #1F3A5F; display: flex; align-items: center; justify-content: center; font-weight: 600; }\n.coh-cell.dark { color: #FFFFFF; }\n.coh-start { background: #1F3A5F; color: #FFFFFF; font-size: 13px; font-weight: 700; }\n.coh-avg { align-self: center; text-align: center; color: #E4572E; font-weight: 700; border-top: 2px solid #E4572E; padding-top: 4px; }\n.coh-avg-lab { text-align: left; }\n.coh-note { font-size: 10px; color: #94A3B8; align-self: end; }\n'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "crossFilter": [
+        {
+          "properties": {
+            "enabled": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Retención por cohortes · quién sigue comprando tras la primera compra'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Metric"
+                    }
+                  },
+                  "Property": "Cohort Retention Summary ES"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "Metric.Total Sales",
-              "nativeQueryRef": "Total Sales"
+              "nativeQueryRef": "Total Sales",
+              "displayName": "Sales"
             }
           ]
         },
@@ -46,6 +47,7 @@
               },
               "queryRef": "DimDate.DayName",
               "nativeQueryRef": "DayName",
+              "displayName": "Weekday",
               "active": true
             }
           ]
@@ -67,7 +69,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Ventas por día de la semana: la vara de medir'"
+                  "Value": "'Sales by weekday: the yardstick'"
                 }
               }
             }
@@ -87,7 +89,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Venta total del año por día de la semana: la base con la que se compara cada festivo'"
+                  "Value": "'Total sales of the year by weekday: the baseline each holiday is compared with'"
                 }
               }
             }

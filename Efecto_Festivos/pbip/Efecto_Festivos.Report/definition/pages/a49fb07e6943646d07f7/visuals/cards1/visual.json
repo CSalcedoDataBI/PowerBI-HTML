@@ -28,7 +28,7 @@
               },
               "queryRef": "Metric.Total Sales",
               "nativeQueryRef": "Total Sales",
-              "displayName": "Ventas 2024"
+              "displayName": "Sales 2024"
             },
             {
               "field": {
@@ -43,7 +43,7 @@
               },
               "queryRef": "Metric.Orders",
               "nativeQueryRef": "Orders",
-              "displayName": "Pedidos"
+              "displayName": "Orders"
             },
             {
               "field": {
@@ -58,7 +58,7 @@
               },
               "queryRef": "Metric.Average Order Value",
               "nativeQueryRef": "Average Order Value",
-              "displayName": "Ticket por pedido"
+              "displayName": "Average order value"
             }
           ]
         }

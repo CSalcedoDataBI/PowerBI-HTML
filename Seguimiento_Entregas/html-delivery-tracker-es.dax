@@ -1,0 +1,94 @@
+-- HTML Delivery Tracker ES: cuántos días tarda un pedido enviado, como una carretera del pedido a la puerta, en HTML, en español.
+-- Ponla en un visual HTML Content. Usa FactSales[Delivery Days] y FactSales[Late Delivery] de Contoso-Retail.
+-- Gratis en csalcedodatabi.com
+'HTML Delivery Tracker ES' =
+    -- Colores
+    VAR _tinta = "#334155"
+    VAR _azul = "#1F3A5F"
+    VAR _gris = "#64748B"
+    VAR _fondoTarde = "#FDECEC"
+    VAR _rojo = "#B42318"
+    VAR _verde = "#1E7A45"
+    VAR _carretera = "#94A3B8"
+    VAR _carreteraTarde = "#E8A29B"
+    VAR _blanco = "#FFFFFF"
+    VAR _barra = "#2D6A9F"
+    VAR _camion = "#E4572E"
+    VAR _rueda = "#1E293B"
+    -- Datos: pedidos enviados por día de entrega, el primer día tarde y la x de cada día en la carretera
+    VAR _days =
+        FILTER (
+            ADDCOLUMNS ( VALUES ( 'FactSales'[Delivery Days] ), "@n", CALCULATE ( COUNTROWS ( 'FactSales' ) ) ),
+            'FactSales'[Delivery Days] > 0 && [@n] > 0
+        )
+    VAR _total = SUMX ( _days, [@n] )
+    VAR _late = CALCULATE ( MIN ( 'FactSales'[Delivery Days] ), 'FactSales'[Late Delivery] = "Yes" )
+    VAR _maxd = MAXX ( _days, 'FactSales'[Delivery Days] )
+    VAR _step = DIVIDE ( 880, MAX ( _maxd - 1, 1 ) )
+    VAR _c =
+        ADDCOLUMNS (
+            _days,
+            "@s", DIVIDE ( [@n], _total ),
+            "@cum", VAR _d = 'FactSales'[Delivery Days] RETURN DIVIDE ( SUMX ( FILTER ( _days, 'FactSales'[Delivery Days] <= _d ), [@n] ), _total ),
+            "@x", ROUND ( 60 + ( 'FactSales'[Delivery Days] - 1 ) * _step, 0 )
+        )
+    VAR _maxs = MAXX ( _c, [@s] )
+    VAR _med = MINX ( FILTER ( _c, ROUND ( [@cum], 2 ) >= 0.5 ), 'FactSales'[Delivery Days] )
+    VAR _p95 = MINX ( FILTER ( _c, ROUND ( [@cum], 2 ) >= 0.95 ), 'FactSales'[Delivery Days] )
+    VAR _lateShare = DIVIDE ( SUMX ( FILTER ( _c, 'FactSales'[Delivery Days] >= _late ), [@n] ), _total )
+    VAR _xl = ROUND ( 60 + ( _late - 1.5 ) * _step, 0 )
+    VAR _xm = ROUND ( 60 + ( _med - 1 ) * _step, 0 )
+    RETURN
+        "<div style=""font-family:'Segoe UI',sans-serif;color:" & _tinta
+            & ";width:100%;height:100%;display:flex;flex-direction:column;box-sizing:border-box;padding:4px""> "
+            -- Cabecera: título y la frase que resume
+            & "<div style=""font-size:16px;font-weight:700;color:" & _azul & ";margin:0 0 2px 2px"">"
+            & "Seguimiento de entregas · cuántos días tarda un pedido enviado</div> "
+            & "<div style=""font-size:12px;color:" & _gris & ";margin:0 0 6px 2px"">"
+            & "La mitad de los pedidos llega a más tardar el día " & _med & " y el 95% el día " & _p95
+            & " · " & FORMAT ( _lateShare, "0.0%", "es-CO" ) & " llega tarde (" & _late & " días o más)"
+            & " · " & FORMAT ( _total, "#,0", "es-CO" ) & " pedidos enviados</div> "
+            & "<svg viewBox=""0 0 1000 470"" preserveAspectRatio=""xMidYMid meet"" style=""flex:1;width:100%""> "
+            -- La zona tarde y las dos etiquetas
+            & "<rect x=""" & _xl & """ y=""20"" width=""" & 990 - _xl & """ height=""400"" rx=""10"" fill=""" & _fondoTarde & """/> "
+            & "<text x=""" & _xl + 12 & """ y=""44"" font-size=""14"" font-weight=""700"" fill=""" & _rojo & """>"
+            & "TARDE · " & _late & "+ DÍAS</text> "
+            & "<text x=""40"" y=""44"" font-size=""14"" font-weight=""700"" fill=""" & _verde & """>A TIEMPO</text> "
+            -- La carretera: gris a tiempo, roja cuando ya es tarde, con la línea central discontinua
+            & "<line x1=""30"" y1=""330"" x2=""" & _xl & """ y2=""330"" stroke=""" & _carretera & """ stroke-width=""18"" stroke-linecap=""round""/> "
+            & "<line x1=""" & _xl & """ y1=""330"" x2=""985"" y2=""330"" stroke=""" & _carreteraTarde & """ stroke-width=""18"" stroke-linecap=""round""/> "
+            & "<line x1=""30"" y1=""330"" x2=""985"" y2=""330"" stroke=""" & _blanco & """ stroke-width=""2"" stroke-dasharray=""12 10""/> "
+            -- Una parada por día: una barra con la parte que llega ese día, el día en un círculo y abajo lo entregado hasta ahí
+            & CONCATENATEX (
+                _c,
+                "<rect x=""" & [@x] - 22 & """ y=""" & ROUND ( 300 - DIVIDE ( [@s], _maxs ) * 220, 0 )
+                    & """ width=""44"" height=""" & ROUND ( DIVIDE ( [@s], _maxs ) * 220, 0 )
+                    & """ rx=""5"" fill=""" & IF ( 'FactSales'[Delivery Days] >= _late, _rojo, _barra ) & """ fill-opacity=""0.85"">"
+                    & "<title>Día " & 'FactSales'[Delivery Days] & ": " & FORMAT ( [@n], "#,0", "es-CO" ) & " pedidos ("
+                    & FORMAT ( [@s], "0.0%", "es-CO" ) & ") · " & FORMAT ( [@cum], "0.0%", "es-CO" ) & " entregado hasta ese día</title></rect> "
+                    & "<text x=""" & [@x] & """ y=""" & ROUND ( 292 - DIVIDE ( [@s], _maxs ) * 220, 0 )
+                    & """ text-anchor=""middle"" font-size=""13"" font-weight=""600"" fill=""" & _tinta & """>"
+                    & IF ( [@s] >= 0.0095, FORMAT ( [@s], "0%", "es-CO" ), "" ) & "</text> "
+                    & "<circle cx=""" & [@x] & """ cy=""330"" r=""13"" fill=""" & _blanco
+                    & """ stroke=""" & IF ( 'FactSales'[Delivery Days] >= _late, _rojo, _azul ) & """ stroke-width=""4""/> "
+                    & "<text x=""" & [@x] & """ y=""335"" text-anchor=""middle"" font-size=""12"" font-weight=""700"" fill=""" & _azul & """>"
+                    & 'FactSales'[Delivery Days] & "</text> "
+                    & "<text x=""" & [@x] & """ y=""372"" text-anchor=""middle"" font-size=""13"" font-weight=""700"" fill="""
+                    & IF ( 'FactSales'[Delivery Days] >= _late, _rojo, _azul ) & """>"
+                    & FORMAT ( [@cum], "0%", "es-CO" ) & "</text>",
+                "",
+                'FactSales'[Delivery Days], ASC
+            ) & " "
+            -- Cómo se lee
+            & "<text x=""30"" y=""458"" font-size=""12"" fill=""" & _gris & """>"
+            & "Círculo = días desde el pedido · barra = parte que llega ese día · número de abajo = entregado hasta ahí</text> "
+            -- El camión en el día mediano
+            & "<g transform=""translate(" & _xm - 26 & ",384)"">"
+            & "<rect x=""0"" y=""6"" width=""34"" height=""22"" rx=""3"" fill=""" & _camion & """/>"
+            & "<path d=""M34 12 h10 l8 9 v7 h-18 z"" fill=""" & _camion & """/>"
+            & "<circle cx=""10"" cy=""30"" r=""5"" fill=""" & _rueda & """/>"
+            & "<circle cx=""42"" cy=""30"" r=""5"" fill=""" & _rueda & """/></g> "
+            & "<text x=""" & _xm + 32 & """ y=""410"" font-size=""12"" font-weight=""700"" fill=""" & _camion & """>"
+            & "la mitad, entregada el día " & _med & "</text> "
+            & "</svg> "
+            & "</div>"
