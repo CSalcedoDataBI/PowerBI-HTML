@@ -26,7 +26,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Efecto festivos · visual HTML Content'"
+                  "Value": "'Holiday effect · HTML Content visual'"
                 }
               }
             }
@@ -39,7 +39,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Cada festivo de 2024 en una hoja de calendario: sus ventas frente a un día normal del mismo día de la semana.'"
+                  "Value": "'Each 2024 holiday on a calendar sheet: its sales against an ordinary day of the same weekday.'"
                 }
               }
             },

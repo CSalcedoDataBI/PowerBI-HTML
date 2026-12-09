@@ -28,7 +28,7 @@
               },
               "queryRef": "DimProduct.CategoryName",
               "nativeQueryRef": "CategoryName",
-              "displayName": "Categoría",
+              "displayName": "Category",
               "active": true
             }
           ]

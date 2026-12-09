@@ -26,7 +26,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Seguimiento de entregas · visual HTML Content'"
+                  "Value": "'Delivery tracker · HTML Content visual'"
                 }
               }
             }
@@ -46,7 +46,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Los pedidos online de 2024 como una ruta de reparto: cuántos llegan cada día y cuántos han llegado ya. Desde el día 8 la entrega va tarde.'"
+                  "Value": "'The 2024 online orders as a delivery route: how many arrive each day and how many have arrived so far. From day 8 the delivery is late.'"
                 }
               }
             },

@@ -28,7 +28,7 @@
               },
               "queryRef": "Metric.Orders",
               "nativeQueryRef": "Orders",
-              "displayName": "Pedidos enviados"
+              "displayName": "Shipped orders"
             },
             {
               "field": {
@@ -43,7 +43,7 @@
               },
               "queryRef": "Metric.Average Delivery Days",
               "nativeQueryRef": "Average Delivery Days",
-              "displayName": "Días de entrega (media)"
+              "displayName": "Delivery days (average)"
             },
             {
               "field": {
@@ -58,7 +58,7 @@
               },
               "queryRef": "Metric.Late Order %",
               "nativeQueryRef": "Late Order %",
-              "displayName": "Pedidos que llegan tarde"
+              "displayName": "Orders that arrive late"
             }
           ]
         }

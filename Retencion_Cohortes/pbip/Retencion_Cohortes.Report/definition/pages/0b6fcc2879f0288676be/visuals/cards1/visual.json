@@ -28,7 +28,7 @@
               },
               "queryRef": "Metric.Distinct Customers",
               "nativeQueryRef": "Distinct Customers",
-              "displayName": "Clientes"
+              "displayName": "Customers"
             },
             {
               "field": {
@@ -43,7 +43,7 @@
               },
               "queryRef": "Metric.Orders",
               "nativeQueryRef": "Orders",
-              "displayName": "Pedidos"
+              "displayName": "Orders"
             },
             {
               "field": {
@@ -58,7 +58,7 @@
               },
               "queryRef": "Metric.Sales per Customer",
               "nativeQueryRef": "Sales per Customer",
-              "displayName": "Ventas por cliente"
+              "displayName": "Sales per customer"
             }
           ]
         }

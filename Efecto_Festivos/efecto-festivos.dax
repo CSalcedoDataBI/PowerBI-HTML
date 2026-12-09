@@ -1,85 +1,31 @@
--- The HTML: an HTML Content visual in row mode. Uses [Total Sales] and DimDate[Date], [HolidayName], [IsHoliday], [DayOfWeek], [DayName] of Contoso-Retail.
--- 1. Values: the measure 'HTML Holiday Effect'. Context: 'DimDate'[Date] (one visual row each; a click on one cross-filters the page).
+-- The HTML measures, one file per language, for an HTML Content visual in row mode.
+-- Each file has the visual measure and the reading line for its subtitle:
+--   html-holiday-effect-es.dax  ->  'HTML Holiday Effect ES' + 'Holiday Effect Summary ES' (DimDate[Festivo], below)
+--   html-holiday-effect-en.dax  ->  'HTML Holiday Effect' + 'Holiday Effect Summary' (DimDate[HolidayName], [DayName])
+-- 1. Values: the HTML measure. Context: 'DimDate'[Date] (one visual row each; a click on one cross-filters the page).
 -- 2. Format > Cross-filtering: on. Format > Stylesheet: paste the stylesheet at the end of this file.
--- 3. Title: the visual's own title; Subtitle: the measure 'Holiday Effect Summary' (fx), the reading line.
+-- 3. Title: the visual's own title; Subtitle: the summary measure (fx), the reading line.
 -- By CSalcedoDataBI · https://csalcedodatabi.com/recursos/galeria-html/efecto-festivos · MIT
-'HTML Holiday Effect' =
--- One visual row per date of the page's year; only the holidays draw a sheet, the other dates return BLANK and drop.
-VAR _isHol = SELECTEDVALUE ( 'DimDate'[IsHoliday] ) = TRUE ()
-VAR _date = SELECTEDVALUE ( 'DimDate'[Date] )
-VAR _wd = SELECTEDVALUE ( 'DimDate'[DayOfWeek] )
-VAR _day = SELECTEDVALUE ( 'DimDate'[DayName] ) & ""
-VAR _name = SUBSTITUTE ( SUBSTITUTE ( SELECTEDVALUE ( 'DimDate'[HolidayName] ) & "", "&", "&amp;" ), "<", "&lt;" )
--- Baseline: the average sales of an ordinary (non-holiday) day of the same weekday in the year.
-VAR _base =
-    CALCULATETABLE (
-        ADDCOLUMNS ( VALUES ( 'DimDate'[DayOfWeek] ), "@b", CALCULATE ( AVERAGEX ( VALUES ( 'DimDate'[Date] ), [Total Sales] ) ) ),
-        REMOVEFILTERS ( 'DimDate'[Date] ),
-        'DimDate'[IsHoliday] = FALSE ()
-    )
--- Every holiday of the year with its lift, to rank this one among them.
-VAR _hols =
-    ADDCOLUMNS (
-        CALCULATETABLE (
-            SUMMARIZE ( 'DimDate', 'DimDate'[Date], 'DimDate'[DayOfWeek] ),
-            ALLSELECTED ( 'DimDate'[Date] ),
-            'DimDate'[IsHoliday] = TRUE ()
-        ),
-        "@l",
-            VAR _w = 'DimDate'[DayOfWeek]
-            VAR _bw = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _w ), [@b] )
-            RETURN ROUND ( DIVIDE ( CALCULATE ( [Total Sales] + 0 ) - _bw, _bw ), 2 )
-    )
-VAR _v = [Total Sales] + 0
-VAR _b = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _wd ), [@b] )
-VAR _l = ROUND ( DIVIDE ( _v - _b, _b ), 2 )
-VAR _n = COUNTROWS ( _hols )
-VAR _rank = COUNTROWS ( FILTER ( _hols, [@l] > _l ) ) + 1
-VAR _tone = SWITCH ( TRUE (), _l > 0, "up", _l < 0, "down", "even" )
-RETURN
-    IF (
-        NOT _isHol,
-        BLANK (),
-        "<div class=""hol-sheet " & _tone & """ title=""" & _name & ": " & FORMAT ( _v, "$#,0", "en-US" ) & " vs " & FORMAT ( _b, "$#,0", "en-US" ) & " on an ordinary " & _day & " · gap " & FORMAT ( _v - _b, "+$#,0;-$#,0", "en-US" ) & " · rank " & _rank & " of " & _n & " holidays by lift""> "
-            & "<div class=""hol-head"">" & UPPER ( FORMAT ( _date, "MMM yyyy", "en-US" ) ) & "</div> "
-            & "<div class=""hol-day""><span class=""hol-num"">" & DAY ( _date ) & "</span><span class=""hol-dow"">" & LEFT ( _day, 3 ) & "</span></div> "
-            & "<div class=""hol-name"">" & _name & "</div> "
-            & "<div class=""hol-foot""> "
-            & "<div class=""hol-vals""><span class=""hol-v"">" & FORMAT ( _v / 1000, "$#,0.0", "en-US" ) & "K</span><span class=""hol-l"">" & FORMAT ( _l, "▲ 0%;▼ 0%;= 0%", "en-US" ) & "</span></div> "
-            & "<div class=""hol-base"">vs " & FORMAT ( _b / 1000, "$#,0.0", "en-US" ) & "K on a normal " & _day & "</div> "
-            & "</div> "
-            & "</div>"
-    )
 
--- The reading line, for the visual's subtitle.
-'Holiday Effect Summary' =
-VAR _base =
-    CALCULATETABLE (
-        ADDCOLUMNS ( VALUES ( 'DimDate'[DayOfWeek] ), "@b", CALCULATE ( AVERAGEX ( VALUES ( 'DimDate'[Date] ), [Total Sales] ) ) ),
-        'DimDate'[IsHoliday] = FALSE ()
-    )
-VAR _l =
-    ADDCOLUMNS (
-        CALCULATETABLE (
-            SUMMARIZE ( 'DimDate', 'DimDate'[Date], 'DimDate'[HolidayName], 'DimDate'[DayOfWeek] ),
-            'DimDate'[IsHoliday] = TRUE ()
-        ),
-        "@l",
-            VAR _w = 'DimDate'[DayOfWeek]
-            VAR _bw = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _w ), [@b] )
-            RETURN ROUND ( DIVIDE ( CALCULATE ( [Total Sales] + 0 ) - _bw, _bw ), 2 )
-    )
-VAR _best = TOPN ( 1, _l, [@l], DESC )
-VAR _worst = TOPN ( 1, _l, [@l], ASC )
-RETURN
-    IF (
-        COUNTROWS ( _l ) > 0,
-        COUNTROWS ( FILTER ( _l, [@l] > 0 ) ) & " of " & COUNTROWS ( _l )
-            & " holidays sell above an ordinary day of the same weekday · best "
-            & MAXX ( _best, 'DimDate'[HolidayName] ) & " (" & FORMAT ( MAXX ( _best, [@l] ), "+0%;-0%", "en-US" ) & ") · worst "
-            & MAXX ( _worst, 'DimDate'[HolidayName] ) & " (" & FORMAT ( MAXX ( _worst, [@l] ), "+0%;-0%", "en-US" ) & ")"
-    )
-
+-- The Spanish holiday name, a calculated column of DimDate:
+Festivo =
+SWITCH (
+    DimDate[HolidayName],
+    "New Year's Day", "Año Nuevo",
+    "New Year's Day (observed)", "Año Nuevo (trasladado)",
+    "Martin Luther King Jr. Day", "Día de Martin Luther King Jr.",
+    "Washington's Birthday", "Natalicio de Washington",
+    "Memorial Day", "Día de los Caídos",
+    "Juneteenth National Independence Day", "Juneteenth (fin de la esclavitud)",
+    "Independence Day", "Día de la Independencia",
+    "Labor Day", "Día del Trabajo",
+    "Columbus Day", "Día de Colón",
+    "Veterans Day (observed)", "Día de los Veteranos (trasladado)",
+    "Veterans Day", "Día de los Veteranos",
+    "Thanksgiving Day", "Acción de Gracias",
+    "Christmas Day", "Navidad",
+    DimDate[HolidayName]
+)
 
 /* Stylesheet (Format > Stylesheet):
 #htmlContent { font-family: 'Segoe UI', sans-serif; color: #334155; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 10px; box-sizing: border-box; padding: 4px; height: 100%; overflow: hidden; }

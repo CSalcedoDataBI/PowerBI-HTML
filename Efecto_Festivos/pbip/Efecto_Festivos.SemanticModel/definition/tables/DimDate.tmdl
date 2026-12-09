@@ -160,6 +160,40 @@ table DimDate
 		summarizeBy: none
 		sourceColumn: IsCompleteMonth
 
+	column Dia =
+			VAR _d = FORMAT ( DimDate[Date], "dddd", "es-CO" )
+			RETURN UPPER ( LEFT ( _d, 1 ) ) & MID ( _d, 2, 20 )
+		dataType: string
+		sortByColumn: DayOfWeek
+		lineageTag: 1834109a-a27d-4e2f-9d29-cd529be7e7ba
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column Festivo =
+			SWITCH (
+			    DimDate[HolidayName],
+			    "New Year's Day", "Año Nuevo",
+			    "New Year's Day (observed)", "Año Nuevo (trasladado)",
+			    "Martin Luther King Jr. Day", "Día de Martin Luther King Jr.",
+			    "Washington's Birthday", "Natalicio de Washington",
+			    "Memorial Day", "Día de los Caídos",
+			    "Juneteenth National Independence Day", "Juneteenth (fin de la esclavitud)",
+			    "Independence Day", "Día de la Independencia",
+			    "Labor Day", "Día del Trabajo",
+			    "Columbus Day", "Día de Colón",
+			    "Veterans Day (observed)", "Día de los Veteranos (trasladado)",
+			    "Veterans Day", "Día de los Veteranos",
+			    "Thanksgiving Day", "Acción de Gracias",
+			    "Christmas Day", "Navidad",
+			    DimDate[HolidayName]
+			)
+		dataType: string
+		lineageTag: 7e616b0a-07f2-460e-8744-7b8a3c0fea10
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
 	partition DimDate = m
 		mode: import
 		source =

@@ -244,6 +244,7 @@ table Metric
 
 		annotation HtmlStudio_Template = ../../../PowerBI-HTML/_revision/pkg-thank-you.html
 
+	/// Holiday sheets: one calendar sheet per public holiday with its sales against an ordinary day of the same weekday. By CSalcedoDataBI · https://csalcedodatabi.com/recursos/galeria-html/efecto-festivos
 	measure 'HTML Holiday Effect' =
 			-- One visual row per date of the page's year; only the holidays draw a sheet, the other dates return BLANK and drop.
 			VAR _isHol = SELECTEDVALUE ( 'DimDate'[IsHoliday] ) = TRUE ()
@@ -251,14 +252,14 @@ table Metric
 			VAR _wd = SELECTEDVALUE ( 'DimDate'[DayOfWeek] )
 			VAR _day = SELECTEDVALUE ( 'DimDate'[DayName] ) & ""
 			VAR _name = SUBSTITUTE ( SUBSTITUTE ( SELECTEDVALUE ( 'DimDate'[HolidayName] ) & "", "&", "&amp;" ), "<", "&lt;" )
-			-- Baseline: the average sales of an ordinary (non-holiday) day of the same weekday in the year.
+			-- Baseline: the average sales of an ordinary (non-holiday) day of the same weekday in the year
 			VAR _base =
 			    CALCULATETABLE (
 			        ADDCOLUMNS ( VALUES ( 'DimDate'[DayOfWeek] ), "@b", CALCULATE ( AVERAGEX ( VALUES ( 'DimDate'[Date] ), [Total Sales] ) ) ),
 			        REMOVEFILTERS ( 'DimDate'[Date] ),
 			        'DimDate'[IsHoliday] = FALSE ()
 			    )
-			-- Every holiday of the year with its lift, to rank this one among them.
+			-- Every holiday of the year with its lift, to rank this one among them
 			VAR _hols =
 			    ADDCOLUMNS (
 			        CALCULATETABLE (
@@ -271,6 +272,7 @@ table Metric
 			            VAR _bw = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _w ), [@b] )
 			            RETURN ROUND ( DIVIDE ( CALCULATE ( [Total Sales] + 0 ) - _bw, _bw ), 2 )
 			    )
+			-- This holiday: its sales, its baseline, its lift and its rank
 			VAR _v = [Total Sales] + 0
 			VAR _b = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _wd ), [@b] )
 			VAR _l = ROUND ( DIVIDE ( _v - _b, _b ), 2 )
@@ -281,12 +283,24 @@ table Metric
 			    IF (
 			        NOT _isHol,
 			        BLANK (),
-			        "<div class=""hol-sheet " & _tone & """ title=""" & _name & ": " & FORMAT ( _v, "$#,0", "en-US" ) & " vs " & FORMAT ( _b, "$#,0", "en-US" ) & " on an ordinary " & _day & " · gap " & FORMAT ( _v - _b, "+$#,0;-$#,0", "en-US" ) & " · rank " & _rank & " of " & _n & " holidays by lift""> "
+			        -- The sheet, with the whole comparison in its tooltip
+			        "<div class=""hol-sheet " & _tone & """ title=""" & _name & ": "
+			            & FORMAT ( _v, "$#,0", "en-US" ) & " vs " & FORMAT ( _b, "$#,0", "en-US" ) & " on an ordinary " & _day
+			            & " · gap " & FORMAT ( _v - _b, "+$#,0;-$#,0", "en-US" )
+			            & " · rank " & _rank & " of " & _n & " holidays by lift""> "
+			            -- Month bar, day number and weekday, holiday name
 			            & "<div class=""hol-head"">" & UPPER ( FORMAT ( _date, "MMM yyyy", "en-US" ) ) & "</div> "
-			            & "<div class=""hol-day""><span class=""hol-num"">" & DAY ( _date ) & "</span><span class=""hol-dow"">" & LEFT ( _day, 3 ) & "</span></div> "
+			            & "<div class=""hol-day"">"
+			            & "<span class=""hol-num"">" & DAY ( _date ) & "</span>"
+			            & "<span class=""hol-dow"">" & LEFT ( _day, 3 ) & "</span>"
+			            & "</div> "
 			            & "<div class=""hol-name"">" & _name & "</div> "
+			            -- Foot: sales and lift, then the baseline
 			            & "<div class=""hol-foot""> "
-			            & "<div class=""hol-vals""><span class=""hol-v"">" & FORMAT ( _v / 1000, "$#,0.0", "en-US" ) & "K</span><span class=""hol-l"">" & FORMAT ( _l, "▲ 0%;▼ 0%;= 0%", "en-US" ) & "</span></div> "
+			            & "<div class=""hol-vals"">"
+			            & "<span class=""hol-v"">" & FORMAT ( _v / 1000, "$#,0.0", "en-US" ) & "K</span>"
+			            & "<span class=""hol-l"">" & FORMAT ( _l, "▲ 0%;▼ 0%;= 0%", "en-US" ) & "</span>"
+			            & "</div> "
 			            & "<div class=""hol-base"">vs " & FORMAT ( _b / 1000, "$#,0.0", "en-US" ) & "K on a normal " & _day & "</div> "
 			            & "</div> "
 			            & "</div>"
@@ -326,6 +340,101 @@ table Metric
 			```
 		displayFolder: HTML
 		lineageTag: a93e865b-0d0c-4bee-a228-73c28f919441
+
+	/// Hojas de festivos, en español: una hoja de calendario por festivo con sus ventas frente a un día normal del mismo día de la semana. By CSalcedoDataBI · https://csalcedodatabi.com/recursos/galeria-html/efecto-festivos
+	measure 'HTML Holiday Effect ES' =
+			-- Una fila del visual por fecha del año de la página; solo los festivos dibujan una hoja, las demás fechas devuelven BLANK y caen.
+			VAR _isHol = SELECTEDVALUE ( 'DimDate'[IsHoliday] ) = TRUE ()
+			VAR _date = SELECTEDVALUE ( 'DimDate'[Date] )
+			VAR _wd = SELECTEDVALUE ( 'DimDate'[DayOfWeek] )
+			VAR _dia = FORMAT ( _date, "dddd", "es-CO" )
+			VAR _name = SUBSTITUTE ( SUBSTITUTE ( SELECTEDVALUE ( 'DimDate'[Festivo] ) & "", "&", "&amp;" ), "<", "&lt;" )
+			-- Base: las ventas medias de un día normal (no festivo) del mismo día de la semana en el año
+			VAR _base =
+			    CALCULATETABLE (
+			        ADDCOLUMNS ( VALUES ( 'DimDate'[DayOfWeek] ), "@b", CALCULATE ( AVERAGEX ( VALUES ( 'DimDate'[Date] ), [Total Sales] ) ) ),
+			        REMOVEFILTERS ( 'DimDate'[Date] ),
+			        'DimDate'[IsHoliday] = FALSE ()
+			    )
+			-- Todos los festivos del año con su subida, para ordenar este entre ellos
+			VAR _hols =
+			    ADDCOLUMNS (
+			        CALCULATETABLE (
+			            SUMMARIZE ( 'DimDate', 'DimDate'[Date], 'DimDate'[DayOfWeek] ),
+			            ALLSELECTED ( 'DimDate'[Date] ),
+			            'DimDate'[IsHoliday] = TRUE ()
+			        ),
+			        "@l",
+			            VAR _w = 'DimDate'[DayOfWeek]
+			            VAR _bw = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _w ), [@b] )
+			            RETURN ROUND ( DIVIDE ( CALCULATE ( [Total Sales] + 0 ) - _bw, _bw ), 2 )
+			    )
+			-- Este festivo: sus ventas, su base, su subida y su puesto
+			VAR _v = [Total Sales] + 0
+			VAR _b = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _wd ), [@b] )
+			VAR _l = ROUND ( DIVIDE ( _v - _b, _b ), 2 )
+			VAR _n = COUNTROWS ( _hols )
+			VAR _rank = COUNTROWS ( FILTER ( _hols, [@l] > _l ) ) + 1
+			VAR _tone = SWITCH ( TRUE (), _l > 0, "up", _l < 0, "down", "even" )
+			RETURN
+			    IF (
+			        NOT _isHol,
+			        BLANK (),
+			        -- La hoja, con toda la comparación en su tooltip
+			        "<div class=""hol-sheet " & _tone & """ title=""" & _name & ": "
+			            & FORMAT ( _v, "$#,0", "es-CO" ) & " frente a " & FORMAT ( _b, "$#,0", "es-CO" ) & " de un " & _dia & " normal"
+			            & " · diferencia " & FORMAT ( _v - _b, "+$#,0;-$#,0", "es-CO" )
+			            & " · puesto " & _rank & " de " & _n & " festivos por subida""> "
+			            -- Barra del mes, número y día de la semana, nombre del festivo
+			            & "<div class=""hol-head"">" & UPPER ( SUBSTITUTE ( SUBSTITUTE ( FORMAT ( _date, "MMM yyyy", "es-CO" ), ".", "" ), "sept", "sep" ) ) & "</div> "
+			            & "<div class=""hol-day"">"
+			            & "<span class=""hol-num"">" & DAY ( _date ) & "</span>"
+			            & "<span class=""hol-dow"">" & LEFT ( _dia, 3 ) & "</span>"
+			            & "</div> "
+			            & "<div class=""hol-name"">" & _name & "</div> "
+			            -- Pie: ventas y subida, luego la base
+			            & "<div class=""hol-foot""> "
+			            & "<div class=""hol-vals"">"
+			            & "<span class=""hol-v"">" & FORMAT ( _v / 1000, "$#,0.0", "es-CO" ) & "K</span>"
+			            & "<span class=""hol-l"">" & FORMAT ( _l, "▲ 0%;▼ 0%;= 0%", "es-CO" ) & "</span>"
+			            & "</div> "
+			            & "<div class=""hol-base"">frente a " & FORMAT ( _b / 1000, "$#,0.0", "es-CO" ) & "K de un " & _dia & " normal</div> "
+			            & "</div> "
+			            & "</div>"
+			    )
+		lineageTag: 37a4ddc9-db2e-4cb6-8459-4c7a9ddbe54d
+
+	/// La frase bajo las hojas de festivos, en español: cuántos festivos venden más que un día normal, el mejor y el peor.
+	measure 'Holiday Effect Summary ES' =
+			-- La base por día de la semana y la subida de cada festivo, como en las hojas
+			VAR _base =
+			    CALCULATETABLE (
+			        ADDCOLUMNS ( VALUES ( 'DimDate'[DayOfWeek] ), "@b", CALCULATE ( AVERAGEX ( VALUES ( 'DimDate'[Date] ), [Total Sales] ) ) ),
+			        'DimDate'[IsHoliday] = FALSE ()
+			    )
+			VAR _l =
+			    ADDCOLUMNS (
+			        CALCULATETABLE (
+			            SUMMARIZE ( 'DimDate', 'DimDate'[Date], 'DimDate'[Festivo], 'DimDate'[DayOfWeek] ),
+			            'DimDate'[IsHoliday] = TRUE ()
+			        ),
+			        "@l",
+			            VAR _w = 'DimDate'[DayOfWeek]
+			            VAR _bw = MAXX ( FILTER ( _base, 'DimDate'[DayOfWeek] = _w ), [@b] )
+			            RETURN ROUND ( DIVIDE ( CALCULATE ( [Total Sales] + 0 ) - _bw, _bw ), 2 )
+			    )
+			VAR _best = TOPN ( 1, _l, [@l], DESC )
+			VAR _worst = TOPN ( 1, _l, [@l], ASC )
+			RETURN
+			    IF (
+			        COUNTROWS ( _l ) > 0,
+			        COUNTROWS ( FILTER ( _l, [@l] > 0 ) ) & " de " & COUNTROWS ( _l )
+			            & " festivos venden más que un día normal del mismo día de la semana · el mejor, "
+			            & MAXX ( _best, 'DimDate'[Festivo] ) & " (" & FORMAT ( MAXX ( _best, [@l] ), "+0%;-0%", "es-CO" ) & ") · el peor, "
+			            & MAXX ( _worst, 'DimDate'[Festivo] ) & " (" & FORMAT ( MAXX ( _worst, [@l] ), "+0%;-0%", "es-CO" ) & ")"
+			    )
+		displayFolder: HTML
+		lineageTag: c05b07e3-c34e-4829-90d8-422e85fe385f
 
 	/// Start of the weekday chart value axis: 0, or the real minimum when it is negative.
 	measure 'Sales by Weekday Axis Start' = MIN ( 0, MINX ( ALLSELECTED ( 'DimDate'[DayName] ), [Total Sales] ) )
